@@ -43,6 +43,29 @@ test('les images produits gardent les proportions de l’affichage (4/3)', () =>
   }
 });
 
+// Code qui peut référencer un fichier de public/ (pages, gabarit, CSS, scripts).
+function codeDuSite() {
+  const fichiers = ['server.js'];
+  for (const dossier of ['lib', 'pages', 'public/css', 'public/js']) {
+    for (const nom of fs.readdirSync(path.join(RACINE, dossier))) fichiers.push(path.join(dossier, nom));
+  }
+  return fichiers.map((f) => fs.readFileSync(path.join(RACINE, f), 'utf8')).join('\n');
+}
+
+function fichiersPublics(dossier = 'public') {
+  return fs.readdirSync(path.join(RACINE, dossier), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? fichiersPublics(path.join(dossier, e.name)) : e.name.startsWith('.') ? [] : [path.join(dossier, e.name)]);
+}
+
+test('[C5 corrigé] chaque fichier de public/ est utilisé par le site', () => {
+  const code = codeDuSite();
+  const inutilises = fichiersPublics()
+    .filter((f) => !f.startsWith(path.join('public', 'img', 'produits')))   // référencées par data/produits.json
+    .filter((f) => !code.includes('/' + path.relative('public', f).split(path.sep).join('/')));
+
+  assert.deepEqual(inutilises, []);
+});
+
 test('[C5 corrigé] les fichiers morts ne sont plus servis', async () => {
   for (const chemin of ['/img/old/photo_vacances_2003.bmp', '/old/frames.html', '/old/haut.html', '/old/menu.html']) {
     assert.equal((await serveur.get(chemin)).statut, 404, chemin);
