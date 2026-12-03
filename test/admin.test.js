@@ -59,11 +59,22 @@ test('A6 · un simple lien GET modifie le stock (et accepte du texte, cf. B2)', 
   assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, 'abc');
 });
 
-test("A4 · le nom des commandes est injecté sans échappement dans l'admin", async (t) => {
+test("A4 · le nom et l'email des commandes sont échappés dans l'admin", async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   const reponse = await serveur.get('/?page=admin&pass=' + PASS);
 
-  assert.ok(reponse.corps.includes('<b>DUPONT</b> Christophe'));
+  assert.ok(!reponse.corps.includes('<b>DUPONT</b>'));
+  assert.ok(reponse.corps.includes('&lt;b&gt;DUPONT&lt;/b&gt; Christophe'));
+});
+
+test("A4 · le nom saisi à la commande est échappé sur la page de confirmation", async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  const reponse = await serveur.post('/?page=valider', { nom: '<img src=x onerror=alert(1)>', email: 'a@b.fr', adresse: '1 rue', cp: '59000', ville: 'Lille' }, { cookie: 'panier=1:1:29.78' });
+
+  assert.ok(!reponse.corps.includes('<img src=x'));
+  assert.ok(reponse.corps.includes('Merci &lt;img src=x onerror=alert(1)&gt; !'));
 });
