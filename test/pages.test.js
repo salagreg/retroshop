@@ -19,14 +19,14 @@ const PAGES = [
   ['/?page=admin', 'Administration', /Mot de passe/],
 ];
 
-test('chaque page répond 200 en ISO-8859-1 avec son titre et son contenu', async (t) => {
+test('chaque page répond 200 en UTF-8 avec son titre et son contenu', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   for (const [chemin, titre, contenu] of PAGES) {
     const reponse = await serveur.get(chemin);
     assert.equal(reponse.statut, 200, chemin);
-    assert.equal(reponse.entetes.get('content-type'), 'text/html; charset=iso-8859-1', chemin);
+    assert.equal(reponse.entetes.get('content-type'), 'text/html; charset=utf-8', chemin);
     assert.ok(reponse.corps.includes(`<TITLE>MEGASHOP 2000 - ${titre} -`), chemin);
     assert.match(reponse.corps, contenu, chemin);
   }
