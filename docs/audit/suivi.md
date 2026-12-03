@@ -25,7 +25,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B9 | Majeure | Accents du livre d'or corrompus | corrigé | T-21 | `test/livredor.test.js` | 6cd220d |
 | B10 | Majeure | 404 renvoyées en statut 200 | corrigé | T-22 | `test/erreurs.test.js` | 6765c54 |
 | B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter (caractérisé) | T-12 | `panier.test.js` [B11] | |
-| C1 | Mineure | `server.js` monolithique, duplications | en cours : gabarit, réponses, erreurs (404 plus en double), fichiers statiques, compteur, livre d'or et contact extraits ; reste les pages des tickets T-06 à T-12 et le doublon `TVA`/`tva` (B5) | T-24 | `test/serveur.test.js` + comparaison du HTML avec main | cf2475d |
+| C1 | Mineure | `server.js` monolithique, duplications | en cours : gabarit, réponses, erreurs, statiques, compteur, données, prix ; pages accueil, catalogue, produit, recherche, livre d'or, contact sorties dans `pages/` / reste : panier, commande, admin, mentions (après T-07, T-11, T-12) | T-24 | `test/serveur.test.js` + comparaison du HTML avec main | cf2475d |
 | C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |
 | C3 | Mineure | `url.parse()` déprécié, logs de debug | corrigé | T-24 | `test/serveur.test.js` | 3f03c6e |
 | C4 | Mineure | Accès disque synchrones à chaque requête | à traiter | | | |

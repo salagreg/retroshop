@@ -27,6 +27,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-22 | Claude Code, Opus 5.5, effort bas | B10 : statut 404 pour pages et fichiers inconnus | _à compléter après relecture_ : statut optionnel ajouté à envoyer() ; produit inconnu aussi en 404 ; 1er essai de modification via un script Python de l'IA abandonné (échappement), fait à la main ; rouge vérifié (3 échecs) | ? → ? min | 6765c54 |
 | T-24 | Claude Code, Opus 5.5, effort bas | C1, C3 : découper server.js par petites étapes, npm test vert à chaque commit | _à compléter après relecture_ : partiel volontaire, seules les zones hors des tickets en cours de Grégory (T-06 à T-12) sont extraites ; HTML de 19 réponses comparé octet par octet à main à chaque étape ; 2 erreurs d'échappement dans les scripts Python de l'IA, détectées avant commit | ? → ? min | 3f03c6e…cf2475d |
 | T-30 | Claude Code, Opus 5.5, effort bas | C10 : expiration des sessions admin | _à compléter après relecture_ : 30 min d'inactivité, prolongée à chaque requête, purge à la connexion ; durée réglable par variable d'environnement pour tester sans attendre ; marges de temps élargies pour la CI | ? → ? min | 87e04d1 |
+| T-24 (2) | Claude Code, Opus 5.5, effort bas | C1 : sortir accueil, catalogue, produit et recherche de `server.js` | _à compléter après relecture_ : HTML identique au caractère près (19 réponses comparées avec `main`), prix dans `lib/prix.js` ; panier, commande et admin laissés pour ne pas gêner T-07, T-11, T-12 | ? → ? min | 7ebb98f |
 
 ## Choix des outils
 
