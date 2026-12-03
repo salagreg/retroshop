@@ -4,7 +4,11 @@
   "description": "boutique en ligne",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
   },
   "author": "jmichel",
   "license": "ISC"

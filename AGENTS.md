@@ -36,7 +36,8 @@ Ne jamais sauter une étape : pas de correction sans test de caractérisation su
 - Commandes :
   - `npm start` — lance le site sur http://localhost:8080 (depuis la racine du dépôt).
   - `npm test` — lance `node --test`.
-- Les tests ne doivent **jamais modifier `data/` du dépôt** : ils travaillent sur une copie temporaire.
+- Les tests ne doivent **jamais modifier `data/` du dépôt** : ils démarrent le site avec `demarrerServeur()`
+  (`test/aide/serveur.js`), qui le lance sur une copie temporaire et un port libre, puis `arreter()` en fin de test.
 
 ## 5. Règles de travail avec l'IA — « l'IA propose, l'humain valide »
 
@@ -58,7 +59,7 @@ Ne jamais sauter une étape : pas de correction sans test de caractérisation su
   - **La portée est obligatoire** : elle dit quelle partie du site est touchée.
   - Types : `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
   - Portées : `catalogue`, `panier`, `commande`, `livre-or`, `contact`, `recherche`, `admin`, `compteur`,
-    `serveur`, `data`, `config`, `front`, `css`, `test`, `audit`, `carnet`, `ia`, `git`, `readme`.
+    `serveur`, `data`, `config`, `front`, `css`, `test`, `outil`, `audit`, `carnet`, `ia`, `git`, `readme`.
     Ajouter une portée ici avant de l'utiliser.
   - Exemples : `fix(livre-or): echappe le html des messages`, `test(panier): caracterise le calcul des frais de port`.
   - Pied : `Refs #12` / `Closes #12`.

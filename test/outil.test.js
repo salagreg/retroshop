@@ -1,0 +1,69 @@
+'use strict';
+// Vérifie l'outil de test lui-même (T-02), avant de s'en servir pour décrire le site.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { demarrerServeur, RACINE } = require('./aide/serveur');
+
+function empreinteDonneesDuDepot() {
+  const dossier = path.join(RACINE, 'data');
+  const hash = crypto.createHash('sha256');
+  for (const nom of fs.readdirSync(dossier).sort()) hash.update(nom).update(fs.readFileSync(path.join(dossier, nom)));
+  return hash.digest('hex');
+}
+
+test("le serveur démarre sur une copie et sert la page d'accueil", async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  const reponse = await serveur.get('/');
+
+  assert.equal(reponse.statut, 200);
+  assert.match(reponse.corps, /MEGASHOP 2000/);
+  assert.notEqual(serveur.dossier, RACINE);
+});
+
+test('les données du dépôt ne sont jamais modifiées', async (t) => {
+  const avant = empreinteDonneesDuDepot();
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  await serveur.get('/');
+  await serveur.post('/?page=livredor_ajout', { nom: 'Test', message: 'outil de test' });
+
+  assert.equal(serveur.lireDonnee('livredor.json').at(-1).nom, 'Test', 'la copie, elle, est modifiée');
+  assert.equal(empreinteDonneesDuDepot(), avant);
+});
+
+test('deux serveurs peuvent tourner en même temps', async (t) => {
+  const [a, b] = await Promise.all([demarrerServeur(), demarrerServeur()]);
+  t.after(() => Promise.all([a.arreter(), b.arreter()]));
+
+  assert.notEqual(a.url, b.url);
+  assert.equal((await a.get('/')).statut, 200);
+  assert.equal((await b.get('/')).statut, 200);
+});
+
+test("l'outil détecte un plantage du serveur et garde son journal", async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  // Plantage connu de l'audit (A1), utilisé ici seulement pour vérifier l'outil.
+  await assert.rejects(serveur.get('/?page=recherche&mot=('));
+
+  assert.equal(await serveur.attendreArret(), true);
+  assert.equal(serveur.enVie(), false);
+  assert.match(serveur.journal(), /Invalid regular expression/);
+});
+
+test('les cookies envoyés et reçus sont exploitables', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  const reponse = await serveur.get('/?page=code&code=NOEL10', { cookie: 'remise=0' });
+
+  assert.equal(reponse.statut, 302);
+  assert.deepEqual(reponse.cookies, ['remise=10; path=/']);
+});
