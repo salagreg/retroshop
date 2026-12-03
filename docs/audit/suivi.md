@@ -7,24 +7,24 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 
 | # | Gravité | Problème | Statut | Ticket | Test qui le prouve | Commit |
 |---|---|---|---|---|---|---|
-| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | corrigé | T-13 | `test/erreurs.test.js`, `test/recherche.test.js` | 79e6a93 |
-| A2 | Critique | Prix stocké dans le cookie du panier | à traiter | | | |
+| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | corrigé (URL piégées, erreurs des pages GET) / reste : traitements POST (`valider`, `livredor_ajout`, `contact_envoi`, admin) hors du filet d'erreurs, à traiter avec T-07 | T-13 | `test/erreurs.test.js`, `test/recherche.test.js` | 79e6a93 |
+| A2 | Critique | Prix stocké dans le cookie du panier | **corrigé** : prix toujours relu dans le catalogue, ligne d'un produit inconnu retirée | T-05 | `panier.test.js`, `commande.test.js` [A2 corrigé] | |
 | A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter | | | |
 | A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | corrigé | T-14 | `test/livredor.test.js`, `test/admin.test.js` | ce9fd81 |
 | A5 | Critique | XSS réfléchie dans la recherche | corrigé | T-15 | `test/recherche.test.js` | b1e0e73 |
 | A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | corrigé (GET, CSRF) / non traité (mot de passe en clair, décision d'équipe) | T-16 | `test/admin.test.js` | 7dfea8f |
-| A7 | Critique | Pertes de commandes : écriture non atomique | à traiter (hypothèse) | | | |
+| A7 | Critique | Pertes de commandes : écriture non atomique | hypothèse en partie infirmée (T-03) : 10 commandes simultanées sont toutes enregistrées, le traitement étant synchrone. Reste à étudier : arrêt du processus pendant l'écriture, site hors ligne après un plantage (A1) | T-07 | `commande.test.js` [A7] | |
 | B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter | | | |
 | B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | à traiter | | | |
 | B3 | Majeure | Dates fausses (mois −1, année 126) | corrigé | T-17 | `test/dates.test.js`, `test/livredor.test.js` | 59cc0ba |
 | B4 | Majeure | Tri par prix alphabétique | corrigé | T-18 | `test/pages.test.js` | 5b5fed7 |
 | B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | à traiter | | | |
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | à traiter | | | |
-| B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (hypothèse) | | | |
+| B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (**hypothèse confirmée** en T-03 : ids 2, 3, 3) | T-11 | `commande.test.js` [B7] | |
 | B8 | Majeure | Formulaire de contact vers un script inexistant | à traiter | | | |
 | B9 | Majeure | Accents du livre d'or corrompus | à traiter (hypothèse confirmée par un test en T-04) | T-04 | `test/livredor.test.js` | 0bc0cfa |
 | B10 | Majeure | 404 renvoyées en statut 200 | à traiter | | | |
-| B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter | | | |
+| B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter (caractérisé) | T-12 | `panier.test.js` [B11] | |
 | C1 | Mineure | `server.js` monolithique, duplications | à traiter | | | |
 | C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |
 | C3 | Mineure | `url.parse()` déprécié, logs de debug | à traiter | | | |
@@ -34,3 +34,4 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
 | C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
+| C10 | Mineure | Sessions admin sans expiration ni limite (en mémoire jusqu'au redémarrage) — découvert en T-16, relecture de #33 | à traiter | | | |
