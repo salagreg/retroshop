@@ -1,0 +1,104 @@
+'use strict';
+// Outil de test commun (T-02) : lance le site sur une COPIE temporaire du dépôt,
+// sur un port libre. Les données du dépôt (data/) ne sont jamais modifiées et
+// plusieurs serveurs peuvent tourner en même temps.
+
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const RACINE = path.resolve(__dirname, '..', '..');
+const PRECHARGEMENT = path.join(__dirname, 'port-libre.js');
+const EXCLUS = new Set(['.git', 'node_modules']);
+const DELAI_DEMARRAGE_MS = 5000;
+
+function copierDepot() {
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'retroshop-test-'));
+  fs.cpSync(RACINE, dossier, {
+    recursive: true,
+    filter: (source) => !path.relative(RACINE, source).split(path.sep).some((partie) => EXCLUS.has(partie)),
+  });
+  return dossier;
+}
+
+// Le site répond en ISO-8859-1.
+const decoder = new TextDecoder('latin1');
+
+async function lireReponse(reponse) {
+  return {
+    statut: reponse.status,
+    entetes: reponse.headers,
+    cookies: reponse.headers.getSetCookie(),
+    corps: decoder.decode(await reponse.arrayBuffer()),
+  };
+}
+
+async function demarrerServeur() {
+  const dossier = copierDepot();
+  const processus = spawn(process.execPath, ['-r', PRECHARGEMENT, 'server.js'], {
+    cwd: dossier,
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+  });
+  let journal = '';
+  processus.stdout.on('data', (d) => { journal += d; });
+  processus.stderr.on('data', (d) => { journal += d; });
+  const arret = new Promise((resoudre) => processus.once('exit', resoudre));
+
+  const port = await new Promise((resoudre, rejeter) => {
+    const minuterie = setTimeout(() => rejeter(new Error(`Le serveur ne démarre pas :\n${journal}`)), DELAI_DEMARRAGE_MS);
+    processus.once('message', (m) => { clearTimeout(minuterie); resoudre(m.port); });
+    processus.once('exit', () => { clearTimeout(minuterie); rejeter(new Error(`Le serveur s'est arrêté au démarrage :\n${journal}`)); });
+  });
+  const base = `http://127.0.0.1:${port}`;
+
+  return {
+    url: base,
+    dossier,
+
+    /** GET sans suivre les redirections. `cookie` : en-tête Cookie brut, ex. 'panier=1:1:29.6'. */
+    async get(chemin, { cookie } = {}) {
+      const entetes = cookie ? { cookie } : {};
+      return lireReponse(await fetch(base + chemin, { headers: entetes, redirect: 'manual' }));
+    },
+
+    /** POST d'un formulaire (objet → application/x-www-form-urlencoded). */
+    async post(chemin, champs, { cookie } = {}) {
+      const entetes = { 'content-type': 'application/x-www-form-urlencoded' };
+      if (cookie) entetes.cookie = cookie;
+      const corps = new URLSearchParams(champs).toString();
+      return lireReponse(await fetch(base + chemin, { method: 'POST', headers: entetes, body: corps, redirect: 'manual' }));
+    },
+
+    /** Contenu d'un fichier de data/ dans la copie (JSON décodé si .json). */
+    lireDonnee(nom) {
+      const texte = fs.readFileSync(path.join(dossier, 'data', nom), 'utf8');
+      return nom.endsWith('.json') ? JSON.parse(texte) : texte;
+    },
+
+    /** true tant que le processus du serveur tourne. */
+    enVie() {
+      return processus.exitCode === null && processus.signalCode === null;
+    },
+
+    /** Attend l'arrêt du serveur (après un plantage) ; false si toujours en vie après `ms`. */
+    async attendreArret(ms = 1000) {
+      return Promise.race([arret.then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
+    },
+
+    /** Tout ce que le serveur a écrit sur la console (erreurs comprises). */
+    journal() {
+      return journal;
+    },
+
+    async arreter() {
+      if (this.enVie()) {
+        processus.kill();
+        await arret;
+      }
+      fs.rmSync(dossier, { recursive: true, force: true });
+    },
+  };
+}
+
+module.exports = { demarrerServeur, RACINE };
