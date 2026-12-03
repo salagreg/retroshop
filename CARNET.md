@@ -21,6 +21,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-20 | Claude Code, Opus 5.5, effort bas | B8 : formulaire de contact fonctionnel | _à compléter après relecture_ : choix « enregistrer » plutôt que « retirer » (garde le contact, e-mail déjà non fonctionnel d'après le code d'origine) ; messages lus dans l'admin ; rouge vérifié (5 échecs) | ? → ? min | 93bc658 |
 | T-21 | Claude Code, Opus 5.5, effort bas | B9 : accents du livre d'or | _à compléter après relecture_ : hypothèse prouvée par un test en T-04 avant correction ; décodage ISO-8859-1 étendu aux 4 formulaires POST (même cause) ; rouge vérifié | ? → ? min | 6cd220d |
 | T-22 | Claude Code, Opus 5.5, effort bas | B10 : statut 404 pour pages et fichiers inconnus | _à compléter après relecture_ : statut optionnel ajouté à envoyer() ; produit inconnu aussi en 404 ; 1er essai de modification via un script Python de l'IA abandonné (échappement), fait à la main ; rouge vérifié (3 échecs) | ? → ? min | 6765c54 |
+| T-24 | Claude Code, Opus 5.5, effort bas | C1, C3 : découper server.js par petites étapes, npm test vert à chaque commit | _à compléter après relecture_ : partiel volontaire, seules les zones hors des tickets en cours de Grégory (T-06 à T-12) sont extraites ; HTML de 19 réponses comparé octet par octet à main à chaque étape ; 2 erreurs d'échappement dans les scripts Python de l'IA, détectées avant commit | ? → ? min | 3f03c6e…cf2475d |
 
 ## Choix des outils
 
