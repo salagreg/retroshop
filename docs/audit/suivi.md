@@ -10,7 +10,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | corrigé | T-13 | `test/erreurs.test.js`, `test/recherche.test.js` | 79e6a93 |
 | A2 | Critique | Prix stocké dans le cookie du panier | à traiter | | | |
 | A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter | | | |
-| A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | à traiter | | | |
+| A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | corrigé | T-14 | `test/livredor.test.js`, `test/admin.test.js` | ce9fd81 |
 | A5 | Critique | XSS réfléchie dans la recherche | à traiter | | | |
 | A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | non traité (mot de passe, décision d'équipe) / à traiter (reste) | | | |
 | A7 | Critique | Pertes de commandes : écriture non atomique | à traiter (hypothèse) | | | |
