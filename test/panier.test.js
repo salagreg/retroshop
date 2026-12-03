@@ -31,23 +31,36 @@ describe('ajout au panier', () => {
     assert.equal(cookiePanier(reponse), '1:1:29.780399999999997|2:3:8.2524');
   });
 
-  test('[B1] ajouter 1 article déjà présent en quantité 1 donne une quantité de 11', async () => {
+  test('[B1 corrigé] ajouter 1 article déjà présent en quantité 1 donne une quantité de 2', async () => {
     const reponse = await serveur.get('/?page=ajout&id=1&qte=1', { cookie: 'panier=1:1:29.780399999999997' });
 
-    assert.equal(cookiePanier(reponse), '1:11:29.780399999999997');
+    assert.equal(cookiePanier(reponse), '1:2:29.780399999999997');
+  });
+
+  test('[B1 corrigé] les quantités s’additionnent : 2 + 3 = 5', async () => {
+    const reponse = await serveur.get('/?page=ajout&id=2&qte=3', { cookie: 'panier=2:2:8.2524' });
+
+    assert.equal(cookiePanier(reponse), '2:5:8.2524');
   });
 
   test('[A2 corrigé] le prix du cookie est ignoré et relu dans le catalogue', async () => {
     const reponse = await serveur.get('/?page=ajout&id=1&qte=1', { cookie: 'panier=1:1:0.01' });
 
-    assert.equal(cookiePanier(reponse), '1:11:29.780399999999997');
+    assert.equal(cookiePanier(reponse), '1:2:29.780399999999997');
   });
 
-  test('[B2] une quantité nulle, négative ou en texte est acceptée telle quelle', async () => {
-    for (const qte of ['0', '-3', 'abc']) {
+  test('[B1 corrigé] une quantité ajoutée nulle, négative, décimale, en texte ou absente compte pour 1', async () => {
+    for (const qte of ['0', '-3', '1.5', 'abc', '']) {
       const reponse = await serveur.get(`/?page=ajout&id=2&qte=${qte}`);
-      assert.equal(cookiePanier(reponse), `2:${qte}:8.2524`);
+      assert.equal(cookiePanier(reponse), '2:1:8.2524', `qte=${qte}`);
     }
+  });
+
+  test('[B1 corrigé] une ligne du cookie avec une quantité invalide est retirée du panier', async () => {
+    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:abc:0|3:-2:0|4:0:0|2:2:0' });
+
+    assert.match(reponse.corps, /Sous-total : 16.5048 &euro;/);
+    assert.doesNotMatch(reponse.corps, /Cle USB|Tapis de souris|Disquettes/);
   });
 });
 
