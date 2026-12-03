@@ -17,7 +17,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter | | | |
 | B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | à traiter | | | |
 | B3 | Majeure | Dates fausses (mois −1, année 126) | corrigé | T-17 | `test/dates.test.js`, `test/livredor.test.js` | 59cc0ba |
-| B4 | Majeure | Tri par prix alphabétique | à traiter | | | |
+| B4 | Majeure | Tri par prix alphabétique | corrigé | T-18 | `test/pages.test.js` | 5b5fed7 |
 | B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | à traiter | | | |
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | à traiter | | | |
 | B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (hypothèse) | | | |
