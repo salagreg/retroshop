@@ -92,26 +92,65 @@ test('[B3] la date enregistrée a le mois décalé de 1 et l’année sur 3 chif
   assert.equal(serveur.lireDonnee('commandes.json').at(-1).date, attendu);
 });
 
-test('[B2] un panier vide et des champs vides créent quand même une commande', async (t) => {
+// B2 : la commande est vérifiée côté serveur. Refusée → rien n'est enregistré,
+// le stock ne bouge pas et le panier est conservé.
+async function refusee(t, champs, cookie) {
   const serveur = await serveurDeTest(t);
-  const nbAvant = serveur.lireDonnee('commandes.json').length;
+  const commandesAvant = serveur.lireDonnee('commandes.json');
+  const produitsAvant = serveur.lireDonnee('produits.json');
 
-  const reponse = await serveur.post('/?page=valider', { nom: '', email: '', adresse: '', cp: '', ville: '' });
+  const reponse = await serveur.post('/?page=valider', champs, { cookie });
 
   assert.equal(reponse.statut, 200);
-  const commandes = serveur.lireDonnee('commandes.json');
-  assert.equal(commandes.length, nbAvant + 1);
-  assert.deepEqual(commandes.at(-1).lignes, []);
-  assert.equal(commandes.at(-1).total, 5.9); // seulement les frais de port
+  assert.match(reponse.corps, /La commande n'a pas ete enregistree/);
+  assert.deepEqual(reponse.cookies, [], 'le panier et le code promo sont conservés');
+  assert.deepEqual(serveur.lireDonnee('commandes.json'), commandesAvant);
+  assert.deepEqual(serveur.lireDonnee('produits.json'), produitsAvant);
+  return { serveur, reponse };
+}
+
+test('[B2 corrigé] un panier vide et des champs vides sont refusés, avec chaque raison', async (t) => {
+  const { reponse } = await refusee(t, { nom: '', email: '', adresse: '', cp: '', ville: '' });
+
+  for (const raison of [/panier est vide/, /nom est obligatoire/, /email est invalide/, /adresse est obligatoire/,
+    /code postal doit faire 5 chiffres/, /ville est obligatoire/]) {
+    assert.match(reponse.corps, raison);
+  }
 });
 
-test('[B2] le stock peut devenir négatif', async (t) => {
+test('[B2 corrigé] un seul champ invalide suffit à refuser la commande', async (t) => {
+  for (const [champ, valeur] of [['nom', '   '], ['email', 'jean.test.fr'], ['email', 'jean@test'], ['cp', '5900'], ['cp', '59 000']]) {
+    await t.test(`${champ} = « ${valeur} »`, (st) => refusee(st, { ...CLIENT, [champ]: valeur }, 'panier=2:1:0'));
+  }
+});
+
+test('[B2 corrigé] une quantité supérieure au stock est refusée, le stock ne devient pas négatif', async (t) => {
+  const stock = require('../data/produits.json').find((p) => p.id === 7).stock; // lecture seule
+
+  const { reponse } = await refusee(t, CLIENT, `panier=7:${stock + 5}:0`);
+
+  assert.match(reponse.corps, new RegExp(`Stock insuffisant pour Ecran CRT 17 pouces : ${stock} disponible`));
+});
+
+test('commander exactement le stock disponible est accepté et le met à 0', async (t) => {
   const serveur = await serveurDeTest(t);
-  const stockAvant = stockDe(serveur, 7);
+  const stock = stockDe(serveur, 7);
 
-  await serveur.post('/?page=valider', CLIENT, { cookie: `panier=7:${stockAvant + 5}:106.44` });
+  await serveur.post('/?page=valider', CLIENT, { cookie: `panier=7:${stock}:0` });
 
-  assert.equal(stockDe(serveur, 7), -5);
+  assert.equal(stockDe(serveur, 7), 0);
+});
+
+test('[B2 corrigé] un produit dont le stock n’est pas un nombre ne peut pas être commandé', async (t) => {
+  const serveur = await serveurDeTest(t);
+  const produits = serveur.lireDonnee('produits.json');
+  produits.find((p) => p.id === 2).stock = 'abc';   // valeur que l'admin pouvait saisir (B2, partie admin)
+  require('node:fs').writeFileSync(require('node:path').join(serveur.dossier, 'data', 'produits.json'), JSON.stringify(produits));
+
+  const reponse = await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:1:0' });
+
+  assert.match(reponse.corps, /Stock insuffisant pour Souris optique/);
+  assert.equal(serveur.lireDonnee('commandes.json').length, 3);
 });
 
 test('[B7] après une suppression dans l’admin, le numéro de la commande suivante existe déjà', async (t) => {
