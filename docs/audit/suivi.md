@@ -9,7 +9,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 |---|---|---|---|---|---|---|
 | A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | à traiter — le cas « panier avec un produit inconnu » est corrigé par T-05 ; restent la recherche et l'ajout d'un produit inconnu | T-13 | `panier.test.js` [A2 corrigé] (cas panier) | |
 | A2 | Critique | Prix stocké dans le cookie du panier | **corrigé** : prix toujours relu dans le catalogue, ligne d'un produit inconnu retirée | T-05 | `panier.test.js`, `commande.test.js` [A2 corrigé] | |
-| A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter (caractérisé) | T-06 | `panier.test.js` [A3] | |
+| A3 | Critique | Remise en cookie, cumulable, total négatif possible | **corrigé** : le cookie garde le code, la remise est retrouvée côté serveur, un seul code à la fois, code inconnu signalé | T-06 | `panier.test.js`, `commande.test.js` [A3 corrigé] | |
 | A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | à traiter | | | |
 | A5 | Critique | XSS réfléchie dans la recherche | à traiter | | | |
 | A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | non traité (mot de passe, décision d'équipe) / à traiter (reste) | | | |
