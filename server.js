@@ -426,7 +426,6 @@ function traiter(req, res) {
             }
           }
         }
-        ecrireProduits(produits);
         var apayer = calculerTotaux(panier, remiseDuClient(req)).apayer;
         var d = new Date();
         var cmd = {
@@ -442,7 +441,10 @@ function traiter(req, res) {
           statut: 'nouvelle'
         };
         cmds.push(cmd);
+        // A7 : la commande est enregistree AVANT le stock. Si son ecriture echoue,
+        // le stock n'est pas touche (avant : stock decremente, commande perdue).
         ecrireCommandes(cmds);
+        ecrireProduits(produits);
         // TODO envoyer un mail de confirmation (marche pas sur le serveur de l'ecole)
         var h = haut('Commande enregistree');
         h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + echapper(f.nom) + ' !</B></FONT><BR><BR>\n';

@@ -35,3 +35,26 @@ for (const [page, donnee, champs] of [
     assert.equal((await serveur.get('/')).statut, 200, 'le site répond encore');
   });
 }
+
+// Deux façons de faire échouer l'enregistrement de la commande :
+// - commandes.json en lecture seule (gênait l'ancienne écriture directe) ;
+// - un dossier à la place du fichier temporaire (gêne l'écriture atomique).
+for (const [cas, bloquer] of [
+  ['commandes.json en lecture seule', (s) => fs.chmodSync(fichier(s, 'commandes.json'), 0o444)],
+  ['fichier temporaire impossible à créer', (s) => fs.mkdirSync(fichier(s, 'commandes.json.tmp'))],
+]) {
+  test(`[A7 corrigé] ${cas} : la commande et le stock restent cohérents`, async (t) => {
+    const serveur = await serveurDeTest(t);
+    const nbAvant = serveur.lireDonnee('commandes.json').length;
+    const stockAvant = serveur.lireDonnee('produits.json').find((p) => p.id === 2).stock;
+    bloquer(serveur);
+
+    const reponse = await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:1:0' });
+
+    const enregistree = serveur.lireDonnee('commandes.json').length === nbAvant + 1;
+    const stockDecremente = serveur.lireDonnee('produits.json').find((p) => p.id === 2).stock !== stockAvant;
+    assert.equal(stockDecremente, enregistree, 'stock décrémenté si et seulement si la commande est enregistrée');
+    assert.equal(reponse.statut, enregistree ? 200 : 500);
+    assert.equal(serveur.enVie(), true);
+  });
+}
