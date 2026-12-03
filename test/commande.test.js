@@ -30,7 +30,7 @@ test('valider enregistre la commande, décrémente le stock et vide le panier', 
   const nbAvant = serveur.lireDonnee('commandes.json').length;
   const stockAvant = stockDe(serveur, 2);
 
-  const reponse = await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:2:8.25' });
+  const reponse = await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:2:8.2524' });
 
   assert.equal(reponse.statut, 200);
   assert.match(reponse.corps, /Merci Jean Test !/);
@@ -43,25 +43,35 @@ test('valider enregistre la commande, décrémente le stock et vide le panier', 
   assert.equal(commande.id, nbAvant + 1);
   assert.equal(commande.nom, 'Jean Test');
   assert.equal(commande.statut, 'nouvelle');
-  assert.deepEqual(commande.lignes, [{ id: '2', qte: '2', prix: '8.25' }]); // quantités et prix en texte
-  assert.equal(commande.total, 22.4); // 16,50 + 5,90 de port
+  assert.deepEqual(commande.lignes, [{ id: '2', qte: '2', prix: 8.2524 }]); // quantité en texte, prix du catalogue
+  assert.equal(commande.total, 22.4048); // 2 × 8,2524 + 5,90 de port
   assert.equal(stockDe(serveur, 2), stockAvant - 2);
 });
 
 test('la remise du cookie est appliquée au total enregistré', async (t) => {
   const serveur = await serveurDeTest(t);
 
-  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=1:1:100; remise=10' });
+  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=1:1:0; remise=10' });
 
-  assert.equal(serveur.lireDonnee('commandes.json').at(-1).total, 90);
+  assert.equal(serveur.lireDonnee('commandes.json').at(-1).total, 32.70236); // 29,7804 − 10 % + 5,90
 });
 
-test('[A2] la commande est enregistrée au prix choisi dans le cookie', async (t) => {
+test('[A2 corrigé] la commande est enregistrée au prix du catalogue, pas à celui du cookie', async (t) => {
   const serveur = await serveurDeTest(t);
 
   await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=7:1:0.01' });
 
-  assert.equal(serveur.lireDonnee('commandes.json').at(-1).total, 5.91); // écran CRT à 0,01 € + port
+  assert.equal(serveur.lireDonnee('commandes.json').at(-1).total, 106.444); // écran CRT au vrai prix, port offert
+});
+
+test('[A2 corrigé] une ligne dont le produit n’existe pas n’est pas enregistrée', async (t) => {
+  const serveur = await serveurDeTest(t);
+
+  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=999:1:-1000|2:1:0' });
+
+  const commande = serveur.lireDonnee('commandes.json').at(-1);
+  assert.deepEqual(commande.lignes, [{ id: '2', qte: '1', prix: 8.2524 }]);
+  assert.equal(commande.total, 14.1524);
 });
 
 test('[B3] la date enregistrée a le mois décalé de 1 et l’année sur 3 chiffres', async (t) => {
