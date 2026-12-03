@@ -14,6 +14,9 @@ var echapper = html.echapper;
 var formaterDate = html.formaterDate;
 var afficherDate = html.afficherDate;
 var lireFormulaire = require('./lib/formulaire').lireFormulaire;
+var envoyer = require('./lib/reponse').envoyer;
+var rediriger = require('./lib/reponse').rediriger;
+var servirFichier = require('./lib/statique').servirFichier;
 
 var PORT = 8080;
 var TVA = 19.6;            // taux de TVA
@@ -140,22 +143,6 @@ function panierEnCookie(panier) {
   return 'panier=' + escape(s) + '; path=/';
 }
 
-function envoyer(res, html, entetes, statut) {
-  var e = { 'Content-Type': 'text/html; charset=iso-8859-1' };
-  if (entetes) {
-    for (var k in entetes) { e[k] = entetes[k]; }
-  }
-  res.writeHead(statut || 200, e);
-  res.end(Buffer.from(html, 'latin1'));
-}
-
-function rediriger(res, adresse, cookies) {
-  var e = { 'Location': adresse };
-  if (cookies) { e['Set-Cookie'] = cookies; }
-  res.writeHead(302, e);
-  res.end();
-}
-
 // ----------------------------------------------------------
 //  HTML : le haut de page
 // ----------------------------------------------------------
@@ -244,27 +231,8 @@ function traiter(req, res) {
   console.log(new Date() + ' ' + req.method + ' ' + req.url);
 
   // ---- fichiers statiques (css, js, images...) ----
-  if (pathname != '/' && pathname != '/index.html') {
-    if (pathname.indexOf('..') != -1) {   // securite
-      res.writeHead(403);
-      res.end('Interdit');
-      return;
-    }
-    var fichier = 'public' + pathname;
-    if (fs.existsSync(fichier) && fs.statSync(fichier).isFile()) {
-      var ext = pathname.substring(pathname.lastIndexOf('.') + 1);
-      var type = 'text/plain';
-      if (ext == 'css') { type = 'text/css'; }
-      else if (ext == 'js') { type = 'text/javascript'; }
-      else if (ext == 'gif') { type = 'image/gif'; }
-      else if (ext == 'jpg') { type = 'image/jpeg'; }
-      else if (ext == 'png') { type = 'image/png'; }
-      else if (ext == 'bmp') { type = 'image/bmp'; }
-      else if (ext == 'html') { type = 'text/html'; }
-      res.writeHead(200, { 'Content-Type': type });
-      res.end(fs.readFileSync(fichier));
-      return;
-    }
+  if (pathname != '/' && pathname != '/index.html' && servirFichier(res, pathname)) {
+    return;
   }
 
   var page = q.page || 'accueil';
