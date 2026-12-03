@@ -1,0 +1,36 @@
+# Suivi des problèmes
+
+Un problème = une ligne, avec l'identifiant de `avant.md` (qui reste figé).
+Les nouveaux problèmes découverts en cours de route reçoivent l'identifiant suivant de leur gravité (A8, B12, C10…) et la mention « découvert en T-xx ».
+
+Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec la raison) · **infirmé** (hypothèse fausse).
+
+| # | Gravité | Problème | Statut | Ticket | Test qui le prouve | Commit |
+|---|---|---|---|---|---|---|
+| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | à traiter | | | |
+| A2 | Critique | Prix stocké dans le cookie du panier | à traiter | | | |
+| A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter | | | |
+| A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | à traiter | | | |
+| A5 | Critique | XSS réfléchie dans la recherche | à traiter | | | |
+| A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | non traité (mot de passe, décision d'équipe) / à traiter (reste) | | | |
+| A7 | Critique | Pertes de commandes : écriture non atomique | à traiter (hypothèse) | | | |
+| B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter | | | |
+| B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | à traiter | | | |
+| B3 | Majeure | Dates fausses (mois −1, année 126) | à traiter | | | |
+| B4 | Majeure | Tri par prix alphabétique | à traiter | | | |
+| B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | à traiter | | | |
+| B6 | Majeure | Compteur +1 par fichier (+28 par visite) | à traiter | | | |
+| B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (hypothèse) | | | |
+| B8 | Majeure | Formulaire de contact vers un script inexistant | à traiter | | | |
+| B9 | Majeure | Accents du livre d'or corrompus | à traiter (hypothèse) | | | |
+| B10 | Majeure | 404 renvoyées en statut 200 | à traiter | | | |
+| B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter | | | |
+| C1 | Mineure | `server.js` monolithique, duplications | à traiter | | | |
+| C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |
+| C3 | Mineure | `url.parse()` déprécié, logs de debug | à traiter | | | |
+| C4 | Mineure | Accès disque synchrones à chaque requête | à traiter | | | |
+| C5 | Mineure | Images trop lourdes, fichiers morts publics | à traiter | | | |
+| C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | à traiter | | | |
+| C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
+| C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
+| C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
