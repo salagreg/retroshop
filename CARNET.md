@@ -12,6 +12,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-05 | Claude Code, Opus 5.5, effort bas | A2 : ne plus faire confiance au prix stocké dans le cookie du panier | Accepté : correctif limité à `lirePanier()` ; les tests de frais de port utilisaient des prix inventés (bug A2) et ont été réécrits avec de vrais produits ; le cas « exactement 50 € » n'est plus atteignable, reporté à T-12 | 30 min | 64fff1e |
 | T-06 | Claude Code, Opus 5.5, effort bas | A3 : remise cumulable et total négatif via le cookie | Accepté : le cookie ne garde que le code, la remise vient de `CODES_PROMO` ; garde-fou « total jamais négatif » prévu au plan mais abandonné (code mort : remise maximale 10 %) ; `var c` inutilisées laissées pour éviter un conflit avec la pile de Kilian (nettoyage en T-24) | 30 min | 7260cd3 |
 | T-08 | Claude Code, Opus 5.5, effort bas | B1 : quantités concaténées (1 + 1 = 11) | Accepté : fonction `quantite()` (entier ≥ 1), utilisée à la lecture du cookie et à l'ajout ; la limite par rapport au stock reste dans T-09 | 20 min | 577459d |
+| T-09 | Claude Code, Opus 5.5, effort bas | B2 : vérifier la commande côté serveur (sans la partie admin) | Accepté : `verifierCommande()` appelée avant toute écriture ; en cas de refus, page d'erreur avec lien « retour » plutôt que formulaire pré-rempli (évite de recopier les saisies sans `echapper()`, qui n'existe que dans la pile de Kilian) ; statut 200 gardé (`envoyer()` n'accepte un statut que dans la pile de Kilian) | 30 min | 927093a |
 
 ## Choix des outils
 
