@@ -12,7 +12,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter | | | |
 | A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | corrigé | T-14 | `test/livredor.test.js`, `test/admin.test.js` | ce9fd81 |
 | A5 | Critique | XSS réfléchie dans la recherche | corrigé | T-15 | `test/recherche.test.js` | b1e0e73 |
-| A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | non traité (mot de passe, décision d'équipe) / à traiter (reste) | | | |
+| A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | corrigé | T-16 | `test/admin.test.js` | 7dfea8f |
 | A7 | Critique | Pertes de commandes : écriture non atomique | à traiter (hypothèse) | | | |
 | B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter | | | |
 | B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | à traiter | | | |

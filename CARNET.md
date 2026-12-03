@@ -12,6 +12,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-13 | Claude Code, Opus 5.5, effort bas | A1 : plus de plantage sur une URL piégée | _à compléter après relecture_ : recherche littérale, produit inconnu géré à l'ajout et dans le panier, filet d'erreurs (page 500) ; 1er test de recherche écrit par l'IA faux (« ( » trouve bien un produit), corrigé avant commit ; le test de l'outil (T-02) provoque son plantage autrement | ? → ? min | 79e6a93 |
 | T-14 | Claude Code, Opus 5.5, effort bas | A4 : échapper toute donnée utilisateur (livre d'or, admin) | _à compléter après relecture_ : fonction echapper() appliquée à l'affichage seulement (stockage inchangé) ; étendue au nom de la page de confirmation de commande, même faille | ? → ? min | ce9fd81 |
 | T-15 | Claude Code, Opus 5.5, effort bas | A5 : échapper le terme recherché | _à compléter après relecture_ : une ligne, réutilise echapper() de T-14 | ? → ? min | b1e0e73 |
+| T-16 | Claude Code, Opus 5.5, effort bas | A6 : actions admin en POST, mot de passe hors de l'URL | _à compléter après relecture_ : session en mémoire + jeton anti-CSRF, crypto natif ; 1re version avec une erreur d'échappement (\n cassé par le script Python de l'IA), détectée par une vérification de syntaxe avant les tests ; mot de passe inchangé (décision d'équipe) | ? → ? min | 7dfea8f |
 
 ## Choix des outils
 
