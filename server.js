@@ -5,7 +5,6 @@
 // ==========================================================
 var http = require('http');
 var fs = require('fs');
-var url = require('url');
 var querystring = require('querystring');
 var crypto = require('crypto');
 
@@ -267,12 +266,13 @@ var server = http.createServer(function (req, res) {
 });
 
 function traiter(req, res) {
-  var u = url.parse(req.url, true);
+  // C3 : URL (standard WHATWG) remplace url.parse(), deprecie. Les parametres sont
+  // toujours lus par querystring, pour garder exactement le meme comportement.
+  var u = new URL(req.url, 'http://localhost');
   var pathname = u.pathname;
-  var q = u.query;
+  var q = querystring.parse(u.search.substring(1));
 
   console.log(new Date() + ' ' + req.method + ' ' + req.url);
-  // console.log('DEBUG cookies = ' + req.headers.cookie);
 
   // ---- fichiers statiques (css, js, images...) ----
   if (pathname != '/' && pathname != '/index.html') {
@@ -390,7 +390,6 @@ function traiter(req, res) {
       if (trouve == 0) {
         panier.push({ id: q.id, qte: q.qte, prix: ttc(p.prix) });
       }
-      console.log('DEBUG panier = ' + JSON.stringify(panier));
       rediriger(res, '/?page=panier', panierEnCookie(panier));
 
     // =================== SUPPRIMER UNE LIGNE =================
