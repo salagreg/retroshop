@@ -34,3 +34,4 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
 | C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
+| C10 | Mineure | Sessions admin sans expiration ni limite (en mémoire jusqu'au redémarrage) — découvert en T-16, relecture de #33 | à traiter | | | |
