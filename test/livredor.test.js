@@ -49,24 +49,24 @@ test("A4 · le nom et le message du livre d'or sont échappés à l'affichage", 
   assert.equal(serveur.lireDonnee('livredor.json').at(-1).nom, '<i>Pirate</i>', 'la donnée est stockée telle quelle, échappée seulement à l’affichage');
 });
 
-test("B9 · un accent envoyé en ISO-8859-1 (charset de la page) est conservé", async (t) => {
+test("B9 · un accent envoyé en UTF-8 (charset de la page depuis T-26) est conservé", async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  // Ce qu'envoie un navigateur pour « René » / « café crème » depuis une page en ISO-8859-1 : é = octet E9.
+  // Ce qu'envoie un navigateur pour « René » / « café crème » depuis une page en UTF-8 : é = %C3%A9.
   await fetch(serveur.url + '/?page=livredor_ajout', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: 'nom=Ren%E9&message=caf%E9+cr%E8me+%E0+1%2B1',
+    body: 'nom=Ren%C3%A9&message=caf%C3%A9+cr%C3%A8me+%C3%A0+1%2B1+%E2%82%AC',
     redirect: 'manual',
   });
   const page = await serveur.get('/?page=livredor');
 
   const message = serveur.lireDonnee('livredor.json').at(-1);
   assert.equal(message.nom, 'René');
-  assert.equal(message.message, 'café crème à 1+1');
-  assert.ok(page.corps.includes('René - '), 'réaffiché correctement en ISO-8859-1');
-  assert.ok(page.corps.includes('café crème à 1+1'));
+  assert.equal(message.message, 'café crème à 1+1 €', 'le € passe aussi, impossible en ISO-8859-1');
+  assert.ok(page.corps.includes('René - '), 'réaffiché correctement en UTF-8');
+  assert.ok(page.corps.includes('café crème à 1+1 €'));
 });
 
 test('B9 · les accents des autres formulaires (commande, contact) sont aussi conservés', async (t) => {
@@ -79,8 +79,8 @@ test('B9 · les accents des autres formulaires (commande, contact) sont aussi co
     redirect: 'manual',
   });
 
-  await envoyer('/?page=valider', 'nom=H%E9l%E8ne&email=a%40b.fr&adresse=1+rue&cp=59000&ville=Li%E8ge', 'panier=1:1:29.78');
-  await envoyer('/?page=contact_envoi', 'email=a%40b.fr&message=D%E9j%E0+client');
+  await envoyer('/?page=valider', 'nom=H%C3%A9l%C3%A8ne&email=a%40b.fr&adresse=1+rue&cp=59000&ville=Li%C3%A8ge', 'panier=1:1:29.78');
+  await envoyer('/?page=contact_envoi', 'email=a%40b.fr&message=D%C3%A9j%C3%A0+client');
 
   const commande = serveur.lireDonnee('commandes.json').at(-1);
   assert.equal(commande.nom, 'Hélène');

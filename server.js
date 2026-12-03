@@ -32,7 +32,6 @@ var recherche = require('./pages/recherche');
 var prix = require('./lib/prix');
 var montant = prix.montant;
 var ttc = prix.ttc;
-var francs = prix.francs;
 
 // T-24 : pages deja sorties de ce fichier (pages/), appelees avec (req, res, q).
 // Les autres pages sont encore dans la chaine de if de traiter().
@@ -317,9 +316,9 @@ function traiter(req, res) {
         h = h + '</TABLE><BR>\n';
         var code = codePromo(req);
         var t = calculerTotaux(panier, remiseDuClient(req));
-        h = h + '<FONT SIZE=2>Sous-total : ' + montant(t.sousTotal) + ' &euro;<BR>Remise : ' + t.remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + montant(t.port) + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + montant(t.apayer) + ' &euro;</B></FONT><BR><FONT SIZE=1>(soit ' + montant(francs(t.apayer)) + ' F)</FONT><BR><BR>\n';
+        h = h + '<FONT SIZE=2>Sous-total : ' + montant(t.sousTotal) + ' &euro;<BR>Remise : ' + t.remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + montant(t.port) + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + montant(t.apayer) + ' &euro;</B></FONT><BR><BR>\n';
         h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><FONT SIZE=2>Code promo : </FONT><INPUT TYPE=text NAME=code SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
-        h = h + '<A HREF="/?page=commande"><IMG SRC="/img/nav_commander.gif" WIDTH=120 HEIGHT=28 BORDER=0 ALT="Commander"></A>\n';
+        h = h + '<A HREF="/?page=commande" CLASS="bouton">Passer la commande</A>\n';   // T-26 : bouton CSS (était un GIF)
       }
       h = h + bas();
       envoyer(res, h);
@@ -338,7 +337,7 @@ function traiter(req, res) {
     // ===================== COMMANDE ==========================
     } else if (page == 'commande') {
       var h = haut('Commander');
-      h = h + '<FONT SIZE=2>Remplissez le formulaire ci-dessous. Paiement par cheque a l\'ordre de MEGASHOP 2000 sous 8 jours.</FONT><BR><BR>\n';
+      h = h + '<FONT SIZE=2>Remplissez le formulaire ci-dessous pour valider votre commande.</FONT><BR><BR>\n';
       h = h + '<FORM ACTION="/?page=valider" METHOD=POST onSubmit="return verif(this)">\n';
       h = h + '<TABLE CELLPADDING=3><TR><TD><FONT SIZE=2>Nom :</FONT></TD><TD><INPUT TYPE=text NAME=nom SIZE=30></TD></TR>\n';
       h = h + '<TR><TD><FONT SIZE=2>Email :</FONT></TD><TD><INPUT TYPE=text NAME=email SIZE=30></TD></TR>\n';
@@ -402,7 +401,7 @@ function traiter(req, res) {
         // TODO envoyer un mail de confirmation (marche pas sur le serveur de l'ecole)
         var h = haut('Commande enregistree');
         h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + echapper(f.nom) + ' !</B></FONT><BR><BR>\n';
-        h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + montant(apayer) + ' &euro;</B><BR>Envoyez votre cheque a : MEGASHOP 2000, 12 rue des Lilas, 59000 LILLE.</FONT><BR>\n';
+        h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + montant(apayer) + ' &euro;</B><BR>Nous preparons votre colis : livraison sous 48 h.</FONT><BR>\n';
         h = h + bas();
         envoyer(res, h, { 'Set-Cookie': ['panier=; path=/', 'code=; path=/; Max-Age=0'] });
       });

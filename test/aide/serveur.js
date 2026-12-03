@@ -22,15 +22,19 @@ function copierDepot() {
   return dossier;
 }
 
-// Le site répond en ISO-8859-1.
-const decoder = new TextDecoder('latin1');
+// Le corps est décodé avec le charset annoncé par le serveur (ISO-8859-1 à l'origine,
+// UTF-8 depuis T-26) ; UTF-8 par défaut.
+function charsetDe(reponse) {
+  const m = /charset=([^;]+)/i.exec(reponse.headers.get('content-type') || '');
+  return m ? m[1].trim() : 'utf-8';
+}
 
 async function lireReponse(reponse) {
   return {
     statut: reponse.status,
     entetes: reponse.headers,
     cookies: reponse.headers.getSetCookie(),
-    corps: decoder.decode(await reponse.arrayBuffer()),
+    corps: new TextDecoder(charsetDe(reponse)).decode(await reponse.arrayBuffer()),
   };
 }
 
