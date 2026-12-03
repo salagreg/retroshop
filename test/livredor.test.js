@@ -35,15 +35,18 @@ test('B3 · la date du message est fausse (mois - 1, année sur 3 chiffres)', as
   assert.equal(serveur.lireDonnee('livredor.json').at(-1).date, dateDuServeur());
 });
 
-test("A4 · un <script> posté dans le livre d'or est réaffiché tel quel (XSS stockée)", async (t) => {
+test("A4 · le nom et le message du livre d'or sont échappés à l'affichage", async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  await serveur.post('/?page=livredor_ajout', { nom: '<i>Pirate</i>', message: '<script>alert(1)</script>' });
+  await serveur.post('/?page=livredor_ajout', { nom: '<i>Pirate</i>', message: '<script>alert("1")</script> & co' });
   const page = await serveur.get('/?page=livredor');
 
-  assert.ok(page.corps.includes('<script>alert(1)</script>'));
-  assert.ok(page.corps.includes('<i>Pirate</i>'));
+  assert.ok(!page.corps.includes('<script>alert'), 'aucune balise injectée');
+  assert.ok(!page.corps.includes('<i>Pirate</i>'));
+  assert.ok(page.corps.includes('&lt;script&gt;alert(&quot;1&quot;)&lt;/script&gt; &amp; co'));
+  assert.ok(page.corps.includes('&lt;i&gt;Pirate&lt;/i&gt;'));
+  assert.equal(serveur.lireDonnee('livredor.json').at(-1).nom, '<i>Pirate</i>', 'la donnée est stockée telle quelle, échappée seulement à l’affichage');
 });
 
 test("B9 · un accent envoyé en ISO-8859-1 (charset de la page) est corrompu", async (t) => {
