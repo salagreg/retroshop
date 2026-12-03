@@ -123,41 +123,61 @@ describe('frais de port', () => {
   });
 
   test('le seuil est calculé avant la remise : 51,19 € − 10 % = 46,07 € sans frais de port', async () => {
-    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0|5:1:0; remise=10' });
+    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0|5:1:0; code=NOEL10' });
 
     assert.equal(fraisDePort(reponse.corps), '0');
     assert.equal(totalAPayer(reponse.corps), '46.069919999999996');
   });
 });
 
+// Depuis A3, le cookie `code` garde le CODE saisi ; la remise est retrouvée côté serveur.
 describe('codes promo', () => {
-  const remiseRecue = (reponse) => reponse.cookies[0];
+  const cookieRecu = (reponse) => reponse.cookies[0];
+  const remiseAffichee = (corps) => corps.match(/Remise : (\d+) %/)[1];
 
   test('NOEL10 donne 10 % et BIENVENUE5 donne 5 %', async () => {
-    assert.equal(remiseRecue(await serveur.get('/?page=code&code=NOEL10')), 'remise=10; path=/');
-    assert.equal(remiseRecue(await serveur.get('/?page=code&code=BIENVENUE5')), 'remise=5; path=/');
+    assert.equal(cookieRecu(await serveur.get('/?page=code&code=NOEL10')), 'code=NOEL10; path=/');
+    assert.equal(cookieRecu(await serveur.get('/?page=code&code=BIENVENUE5')), 'code=BIENVENUE5; path=/');
+
+    assert.equal(remiseAffichee((await serveur.get('/?page=panier', { cookie: 'panier=1:1:0; code=NOEL10' })).corps), '10');
+    assert.equal(remiseAffichee((await serveur.get('/?page=panier', { cookie: 'panier=1:1:0; code=BIENVENUE5' })).corps), '5');
   });
 
-  test('un code inconnu est ignoré sans message', async () => {
-    const reponse = await serveur.get('/?page=code&code=FAUX', { cookie: 'remise=5' });
+  test('un code saisi en minuscules ou avec des espaces est reconnu', async () => {
+    assert.equal(cookieRecu(await serveur.get('/?page=code&code=%20noel10%20')), 'code=NOEL10; path=/');
+  });
+
+  test('[A3 corrigé] un code inconnu est signalé et ne change pas le code en cours', async () => {
+    const reponse = await serveur.get('/?page=code&code=FAUX', { cookie: 'code=BIENVENUE5' });
 
     assert.equal(reponse.statut, 302);
-    assert.equal(remiseRecue(reponse), 'remise=5; path=/');
+    assert.equal(reponse.entetes.get('location'), '/?page=panier&code_invalide=1');
+    assert.deepEqual(reponse.cookies, []);
+    assert.match((await serveur.get('/?page=panier&code_invalide=1')).corps, /Code promo inconnu/);
   });
 
-  test('[A3] les codes se cumulent : NOEL10 saisi 3 fois donne 30 %', async () => {
-    let remise = '0';
+  test('[A3 corrigé] les codes ne se cumulent pas : NOEL10 saisi 3 fois donne 10 %', async () => {
+    let cookie = '';
     for (let i = 0; i < 3; i++) {
-      const reponse = await serveur.get('/?page=code&code=NOEL10', { cookie: `remise=${remise}` });
-      remise = remiseRecue(reponse).match(/remise=(\d+)/)[1];
+      const reponse = await serveur.get('/?page=code&code=NOEL10', { cookie });
+      cookie = cookieRecu(reponse).split(';')[0];
     }
-    assert.equal(remise, '30');
+    assert.equal(cookie, 'code=NOEL10');
+    assert.equal(remiseAffichee((await serveur.get('/?page=panier', { cookie: `panier=1:1:0; ${cookie}` })).corps), '10');
   });
 
-  test('[A3] la remise vient du cookie : 150 % donne un total négatif', async () => {
-    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0; remise=150' });
+  test('[A3 corrigé] un nouveau code remplace l’ancien', async () => {
+    const reponse = await serveur.get('/?page=code&code=BIENVENUE5', { cookie: 'code=NOEL10' });
 
-    assert.match(reponse.corps, /Remise : 150 %/);
-    assert.equal(totalAPayer(reponse.corps), '-8.990199999999996');
+    assert.equal(cookieRecu(reponse), 'code=BIENVENUE5; path=/');
+  });
+
+  test('[A3 corrigé] une remise ou un code fabriqués dans le cookie sont ignorés', async () => {
+    for (const cookie of ['remise=150', 'code=FAUX', 'code=constructor']) {
+      const reponse = await serveur.get('/?page=panier', { cookie: `panier=1:1:0; ${cookie}` });
+
+      assert.equal(remiseAffichee(reponse.corps), '0', cookie);
+      assert.equal(totalAPayer(reponse.corps), '35.6804', cookie);
+    }
   });
 });

@@ -62,8 +62,8 @@ test('les cookies envoyés et reçus sont exploitables', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  const reponse = await serveur.get('/?page=code&code=NOEL10', { cookie: 'remise=0' });
+  const reponse = await serveur.get('/?page=code&code=NOEL10', { cookie: 'code=BIENVENUE5' });
 
   assert.equal(reponse.statut, 302);
-  assert.deepEqual(reponse.cookies, ['remise=10; path=/']);
+  assert.deepEqual(reponse.cookies, ['code=NOEL10; path=/']);
 });

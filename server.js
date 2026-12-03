@@ -13,6 +13,9 @@ var TVA = 19.6;            // taux de TVA
 var tva = 0.196;           // pareil mais en decimal (ne pas toucher)
 var FRAIS_PORT = 5.9;
 var SEUIL_GRATUIT = 50;
+// A3 : codes promo autorises et leur remise en %. Le cookie ne garde que le code :
+// la remise est toujours retrouvee ici, et un seul code s'applique a la fois.
+var CODES_PROMO = { 'NOEL10': 10, 'BIENVENUE5': 5 };
 var ADMIN_PASS = "admin123";
 var EURO_EN_FRANCS = 6.55957;
 var nb_visites = 0;
@@ -78,6 +81,24 @@ function lireCookies(req) {
     }
   }
   return c;
+}
+
+// A3 : true si le code fait partie des codes autorises (hasOwnProperty evite
+// que des noms comme "constructor" soient pris pour des codes)
+function codeValide(code) {
+  return Object.prototype.hasOwnProperty.call(CODES_PROMO, code);
+}
+
+// A3 : code promo du client (cookie "code"), ou '' s'il n'en a pas de valide
+function codePromo(req) {
+  var code = lireCookies(req).code;
+  return code && codeValide(code) ? code : '';
+}
+
+// remise en % correspondant au code promo du client
+function remiseDuClient(req) {
+  var code = codePromo(req);
+  return code == '' ? 0 : CODES_PROMO[code];
 }
 
 // le panier est stocke dans un cookie : id:qte:prix|id:qte:prix
@@ -318,6 +339,9 @@ var server = http.createServer(function (req, res) {
       var c = lireCookies(req);
       var total = 0;
       var h = haut('Mon panier');
+      if (q.code_invalide == '1') {
+        h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Code promo inconnu.</B></FONT><BR><BR>\n';
+      }
       if (panier.length == 0) {
         h = h + '<FONT SIZE=2>Votre panier est vide. <A HREF="/?page=catalogue">Retour au catalogue</A></FONT>\n';
       } else {
@@ -329,12 +353,12 @@ var server = http.createServer(function (req, res) {
           h = h + '<TR><TD><FONT SIZE=2>' + p.nom + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].prix + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].qte + '</FONT></TD><TD><FONT SIZE=2>' + sous + '</FONT></TD><TD><A HREF="/?page=suppr&id=' + panier[i].id + '" onClick="return confirm(\'Etes vous sur ??\')"><FONT SIZE=1>supprimer</FONT></A></TD></TR>\n';
         }
         h = h + '</TABLE><BR>\n';
-        var remise = 0;
-        if (c.remise) { remise = parseInt(c.remise); }
+        var code = codePromo(req);
+        var remise = remiseDuClient(req);
         var port = 0;
         if (total > SEUIL_GRATUIT) { port = 0; } else { port = FRAIS_PORT; }
         var apayer = total - (total * remise / 100) + port;
-        h = h + '<FONT SIZE=2>Sous-total : ' + total + ' &euro;<BR>Remise : ' + remise + ' %<BR>Frais de port : ' + port + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + apayer + ' &euro;</B></FONT><BR><FONT SIZE=1>(soit ' + francs(apayer) + ' F)</FONT><BR><BR>\n';
+        h = h + '<FONT SIZE=2>Sous-total : ' + total + ' &euro;<BR>Remise : ' + remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + port + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + apayer + ' &euro;</B></FONT><BR><FONT SIZE=1>(soit ' + francs(apayer) + ' F)</FONT><BR><BR>\n';
         h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><FONT SIZE=2>Code promo : </FONT><INPUT TYPE=text NAME=code SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
         h = h + '<A HREF="/?page=commande"><IMG SRC="/img/nav_commander.gif" WIDTH=120 HEIGHT=28 BORDER=0 ALT="Commander"></A>\n';
       }
@@ -343,17 +367,14 @@ var server = http.createServer(function (req, res) {
 
     // ===================== CODE PROMO ========================
     } else if (page == 'code') {
-      var c = lireCookies(req);
-      var remise = 0;
-      if (c.remise) { remise = parseInt(c.remise); }
-      if (q.code == 'NOEL10') {
-        remise = remise + 10;
-      } else if (q.code == 'BIENVENUE5') {
-        remise = remise + 5;
+      // A3 : on garde le code (pas la remise) ; un nouveau code remplace l'ancien,
+      // un code inconnu est signale et ne change rien
+      var saisi = String(q.code || '').trim().toUpperCase();
+      if (codeValide(saisi)) {
+        rediriger(res, '/?page=panier', 'code=' + saisi + '; path=/');
       } else {
-        // code invalide : on dit rien
+        rediriger(res, '/?page=panier&code_invalide=1');
       }
-      rediriger(res, '/?page=panier', 'remise=' + remise + '; path=/');
 
     // ===================== COMMANDE ==========================
     } else if (page == 'commande') {
@@ -389,8 +410,7 @@ var server = http.createServer(function (req, res) {
           }
         }
         ecrireProduits(produits);
-        var remise = 0;
-        if (c.remise) { remise = parseInt(c.remise); }
+        var remise = remiseDuClient(req);
         var port = 0;
         if (total > SEUIL_GRATUIT) { port = 0; } else { port = FRAIS_PORT; }
         var apayer = total - (total * remise / 100) + port;
@@ -414,7 +434,7 @@ var server = http.createServer(function (req, res) {
         h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + f.nom + ' !</B></FONT><BR><BR>\n';
         h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + apayer + ' &euro;</B><BR>Envoyez votre cheque a : MEGASHOP 2000, 12 rue des Lilas, 59000 LILLE.</FONT><BR>\n';
         h = h + bas();
-        envoyer(res, h, { 'Set-Cookie': ['panier=; path=/', 'remise=0; path=/'] });
+        envoyer(res, h, { 'Set-Cookie': ['panier=; path=/', 'code=; path=/; Max-Age=0'] });
       });
 
     // ===================== RECHERCHE =========================
