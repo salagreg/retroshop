@@ -55,16 +55,16 @@ test('le catalogue filtre par catégorie', async (t) => {
   }
 });
 
-test('B4 · le tri par prix est alphabétique (prix stockés en chaînes)', async (t) => {
+test('B4 · le tri par prix est numérique croissant', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   const reponse = await serveur.get('/?page=catalogue&tri=prix');
   const produits = serveur.lireDonnee('produits.json');
   const ordreAffiche = [...reponse.corps.matchAll(/page=produit&id=(\d+)">[^<]/g)].map((m) => Number(m[1]));
-  const ordreAlphabetique = [...produits].sort((a, b) => (a.prix > b.prix ? 1 : a.prix < b.prix ? -1 : 0)).map((p) => p.id);
   const ordreNumerique = [...produits].sort((a, b) => Number(a.prix) - Number(b.prix)).map((p) => p.id);
+  const prixAffiches = ordreAffiche.map((id) => Number(produits.find((p) => p.id === id).prix));
 
-  assert.deepEqual(ordreAffiche, ordreAlphabetique);
-  assert.notDeepEqual(ordreAffiche, ordreNumerique, 'bug B4 : le tri numérique donnerait un autre ordre');
+  assert.deepEqual(ordreAffiche, ordreNumerique);
+  assert.deepEqual(prixAffiches, [...prixAffiches].sort((a, b) => a - b));
 });
