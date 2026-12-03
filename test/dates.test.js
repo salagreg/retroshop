@@ -41,5 +41,5 @@ test('B3 · la date du jour affichée en JavaScript a une année sur 4 chiffres'
   const contexte = { Date: DateFixe, document: {}, window: {}, navigator: {} };
   vm.runInNewContext(code, contexte);
 
-  assert.equal(contexte.dateDuJour(), 'mardi 1 decembre 2026');
+  assert.equal(contexte.dateDuJour(), 'mardi 1 décembre 2026');
 });

@@ -25,10 +25,21 @@ var erreurs = require('./lib/erreurs');
 var donnees = require('./lib/donnees');
 var livredor = require('./pages/livredor');
 var contact = require('./pages/contact');
+var accueil = require('./pages/accueil');
+var catalogue = require('./pages/catalogue');
+var produit = require('./pages/produit');
+var recherche = require('./pages/recherche');
+var prix = require('./lib/prix');
+var montant = prix.montant;
+var ttc = prix.ttc;
 
 // T-24 : pages deja sorties de ce fichier (pages/), appelees avec (req, res, q).
 // Les autres pages sont encore dans la chaine de if de traiter().
 var PAGES = {
+  accueil: accueil.afficher,
+  catalogue: catalogue.afficher,
+  produit: produit.afficher,
+  recherche: recherche.afficher,
   livredor: livredor.afficher,
   livredor_ajout: livredor.ajouter,
   contact: contact.afficher,
@@ -36,11 +47,7 @@ var PAGES = {
 };
 
 var PORT = 8080;
-// TVA, frais de port, arrondis et calcul des totaux : lib/prix.js (T-12)
-var prix = require('./lib/prix');
-var montant = prix.montant;
-var ttc = prix.ttc;
-var francs = prix.francs;
+// Frais de port, seuil et calcul des totaux : lib/prix.js (T-12)
 var calculerTotaux = prix.calculerTotaux;
 // A3 : codes promo autorises et leur remise en %. Le cookie ne garde que le code :
 // la remise est toujours retrouvee ici, et un seul code s'applique a la fois.
@@ -50,10 +57,8 @@ var ADMIN_PASS = "admin123";
 // ----------------------------------------------------------
 //  FONCTIONS (on les a mises en haut c'est plus facile)
 // ----------------------------------------------------------
-function lireProduits() {
-  var contenu = fs.readFileSync('data/produits.json', 'utf8');
-  return JSON.parse(contenu);
-}
+var lireProduits = donnees.lireProduits;   // T-24 : lecture deplacee dans lib/donnees.js
+var getProduit = donnees.getProduit;
 
 function ecrireProduits(p) {
   donnees.ecrireJson('data/produits.json', p);   // A7 : ecriture atomique
@@ -79,29 +84,36 @@ function ecrireCommandes(c) {
 }
 
 // A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
-// jeton de session (cookie) -> jeton anti-CSRF (champ cache des formulaires)
+// jeton de session (cookie) -> { csrf : jeton anti-CSRF des formulaires, expire : date limite }
 var sessions_admin = Object.create(null);
+
+// C10 : une session expire apres 30 min sans activite (reglable pour les tests)
+var DUREE_SESSION_ADMIN_MS = Number(process.env.RETROSHOP_DUREE_SESSION_ADMIN_MS) || 30 * 60 * 1000;
+
+function ouvrirSessionAdmin() {
+  var maintenant = Date.now();
+  for (var jeton in sessions_admin) {          // C10 : purge des sessions expirees
+    if (sessions_admin[jeton].expire < maintenant) { delete sessions_admin[jeton]; }
+  }
+  var nouveau = crypto.randomBytes(32).toString('hex');
+  sessions_admin[nouveau] = { csrf: crypto.randomBytes(32).toString('hex'), expire: maintenant + DUREE_SESSION_ADMIN_MS };
+  return nouveau;
+}
 
 function sessionAdmin(req) {
   var c = lireCookies(req);
-  if (c.admin && sessions_admin[c.admin]) {
-    return { jeton: c.admin, csrf: sessions_admin[c.admin] };
+  var s = c.admin ? sessions_admin[c.admin] : null;
+  if (!s) { return null; }
+  if (s.expire < Date.now()) {                 // C10 : session expiree
+    delete sessions_admin[c.admin];
+    return null;
   }
-  return null;
+  s.expire = Date.now() + DUREE_SESSION_ADMIN_MS;   // chaque requete prolonge la session
+  return { jeton: c.admin, csrf: s.csrf };
 }
 
 function formulaireAdmin() {
-  return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
-}
-
-function getProduit(id) {
-  var p = lireProduits();
-  for (var i = 0; i < p.length; i++) {
-    if (p[i].id == id) {
-      return p[i];
-    }
-  }
-  return null;
+  return '<FORM ACTION="/?page=admin" METHOD=POST><LABEL FOR="admin-pass">Mot de passe : </LABEL><INPUT TYPE=password NAME=pass ID="admin-pass" SIZE=10 AUTOCOMPLETE="current-password"> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
 }
 
 
@@ -244,70 +256,10 @@ function traiter(req, res) {
     compteur.compterVisite();
   }
 
-  // ======================= ACCUEIL =========================
+  // =================== PAGES DU SITE =======================
   if (pathname == '/' || pathname == '/index.html') {
     if (Object.prototype.hasOwnProperty.call(PAGES, page)) {
       PAGES[page](req, res, q);
-
-    } else if (page == 'accueil') {
-      var p = lireProduits();
-      var h = haut('Accueil');
-      h = h + '<CENTER><FONT FACE="Comic Sans MS" SIZE=5 COLOR=#00FF00><B>Bienvenue sur MEGASHOP 2000 !!!</B></FONT><BR>\n';
-      h = h + '<FONT SIZE=2>Le site N&deg;1 de l\'informatique pas chere</FONT> <IMG SRC="/img/new.gif" WIDTH=32 HEIGHT=16></CENTER><BR>\n';
-      h = h + '<FONT SIZE=2>Vous cherchez du materiel <B>PAS CHER</B> ? Vous etes au bon endroit !!! Plus de 10 produits en stock, livres chez vous en 48h (sauf week-end et jours feries). Paiement par cheque.</FONT><BR><BR>\n';
-      h = h + '<CENTER><FONT COLOR=#FFFF00 SIZE=3><B>- Nos produits vedettes -</B></FONT></CENTER><BR>\n';
-      h = h + '<TABLE WIDTH=100% BORDER=0><TR>\n';
-      for (var i = 0; i < 3; i++) {
-        h = h + '<TD ALIGN=center VALIGN=top WIDTH=33%><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=120 HEIGHT=90 BORDER=2></A><BR><FONT SIZE=2>' + p[i].nom + '</FONT><BR><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro; TTC</B></FONT></TD>\n';
-      }
-      h = h + '</TR></TABLE><BR>\n';
-      h = h + '<CENTER><A HREF="/old/frames.html"><FONT SIZE=1>Version a frames (ancienne version du site)</FONT></A></CENTER>\n';
-      h = h + bas();
-      envoyer(res, h);
-
-    // ===================== CATALOGUE =========================
-    } else if (page == 'catalogue') {
-      var p = lireProduits();
-      if (q.tri == 'prix') {
-        // B4 : les prix sont stockes en chaines, on les compare comme des nombres
-        p.sort(function (a, b) {
-          return Number(a.prix) - Number(b.prix);
-        });
-      }
-      var h = haut('Catalogue');
-      h = h + '<FONT SIZE=2>Trier par : <A HREF="/?page=catalogue">defaut</A> | <A HREF="/?page=catalogue&tri=prix">prix</A> &nbsp;&nbsp; Categorie : <A HREF="/?page=catalogue&cat=stockage">stockage</A> | <A HREF="/?page=catalogue&cat=peripheriques">peripheriques</A> | <A HREF="/?page=catalogue&cat=reseau">reseau</A> | <A HREF="/?page=catalogue&cat=consommables">consommables</A></FONT><BR><BR>\n';
-      h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4>\n';
-      for (var i = 0; i < p.length; i++) {
-        if (p[i].cat == q.cat || q.cat == undefined) {
-          h = h + '<TR><TD WIDTH=110 ALIGN=center><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=100 HEIGHT=75 BORDER=0></A></TD>';
-          h = h + '<TD VALIGN=top><FONT SIZE=2><B><A HREF="/?page=produit&id=' + p[i].id + '">' + p[i].nom + '</A></B><BR>' + p[i].desc + '</FONT></TD>';
-          h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro;</B></FONT><BR><FONT SIZE=1>(' + montant(francs(ttc(p[i].prix))) + ' F)</FONT><BR><A HREF="/?page=ajout&id=' + p[i].id + '&qte=1"><FONT SIZE=1>Ajouter</FONT></A></TD></TR>\n';
-        }
-      }
-      h = h + '</TABLE>\n';
-      h = h + bas();
-      envoyer(res, h);
-
-    // ====================== PRODUIT ==========================
-    } else if (page == 'produit') {
-      var p = getProduit(q.id);
-      var h = haut('Fiche produit');
-      if (p == null) {
-        h = h + '<FONT COLOR=#FF0000>Produit inconnu !!!</FONT>\n';
-      } else {
-        h = h + '<TABLE WIDTH=100%><TR><TD WIDTH=210 VALIGN=top><IMG SRC="/img/produits/' + p.image + '" WIDTH=200 HEIGHT=150 BORDER=3></TD>\n';
-        h = h + '<TD VALIGN=top><FONT SIZE=3><B>' + p.nom + '</B></FONT><BR><BR><FONT SIZE=2>' + p.desc + '</FONT><BR><BR>\n';
-        h = h + '<FONT COLOR=#00FF00 SIZE=4><B>' + montant(ttc(p.prix)) + ' &euro; TTC</B></FONT><BR><FONT SIZE=1>soit ' + montant(francs(ttc(p.prix))) + ' F</FONT><BR><BR>\n';
-        if (p.stock != 0) {
-          h = h + '<FONT COLOR=#00FF00 SIZE=2><B>EN STOCK</B> (' + p.stock + ' disponibles)</FONT><BR><BR>\n';
-        } else {
-          h = h + '<FONT COLOR=#FF0000 SIZE=2><B>RUPTURE DE STOCK</B></FONT><BR><BR>\n';
-        }
-        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=ajout><INPUT TYPE=hidden NAME=id VALUE=' + p.id + '>Quantite : <INPUT TYPE=text NAME=qte VALUE=1 SIZE=2> <INPUT TYPE=submit VALUE="Ajouter au panier"></FORM>\n';
-        h = h + '</TD></TR></TABLE>\n';
-      }
-      h = h + bas();
-      envoyer(res, h, null, p == null ? 404 : 200);   // B10 : produit inconnu
 
     // ================== AJOUT AU PANIER ======================
     } else if (page == 'ajout') {
@@ -364,9 +316,9 @@ function traiter(req, res) {
         h = h + '</TABLE><BR>\n';
         var code = codePromo(req);
         var t = calculerTotaux(panier, remiseDuClient(req));
-        h = h + '<FONT SIZE=2>Sous-total : ' + montant(t.sousTotal) + ' &euro;<BR>Remise : ' + t.remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + montant(t.port) + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + montant(t.apayer) + ' &euro;</B></FONT><BR><FONT SIZE=1>(soit ' + montant(francs(t.apayer)) + ' F)</FONT><BR><BR>\n';
-        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><FONT SIZE=2>Code promo : </FONT><INPUT TYPE=text NAME=code SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
-        h = h + '<A HREF="/?page=commande"><IMG SRC="/img/nav_commander.gif" WIDTH=120 HEIGHT=28 BORDER=0 ALT="Commander"></A>\n';
+        h = h + '<FONT SIZE=2>Sous-total : ' + montant(t.sousTotal) + ' &euro;<BR>Remise : ' + t.remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + montant(t.port) + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + montant(t.apayer) + ' &euro;</B></FONT><BR><BR>\n';
+        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><LABEL FOR="code-promo">Code promo : </LABEL><INPUT TYPE=text NAME=code ID="code-promo" SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
+        h = h + '<A HREF="/?page=commande" CLASS="bouton">Passer la commande</A>\n';   // T-26 : bouton CSS (était un GIF)
       }
       h = h + bas();
       envoyer(res, h);
@@ -385,13 +337,13 @@ function traiter(req, res) {
     // ===================== COMMANDE ==========================
     } else if (page == 'commande') {
       var h = haut('Commander');
-      h = h + '<FONT SIZE=2>Remplissez le formulaire ci-dessous. Paiement par cheque a l\'ordre de MEGASHOP 2000 sous 8 jours.</FONT><BR><BR>\n';
+      h = h + '<FONT SIZE=2>Remplissez le formulaire ci-dessous pour valider votre commande.</FONT><BR><BR>\n';
       h = h + '<FORM ACTION="/?page=valider" METHOD=POST onSubmit="return verif(this)">\n';
-      h = h + '<TABLE CELLPADDING=3><TR><TD><FONT SIZE=2>Nom :</FONT></TD><TD><INPUT TYPE=text NAME=nom SIZE=30></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Email :</FONT></TD><TD><INPUT TYPE=text NAME=email SIZE=30></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Adresse :</FONT></TD><TD><INPUT TYPE=text NAME=adresse SIZE=30></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Code postal :</FONT></TD><TD><INPUT TYPE=text NAME=cp SIZE=6></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Ville :</FONT></TD><TD><INPUT TYPE=text NAME=ville SIZE=20></TD></TR>\n';
+      h = h + '<TABLE CELLPADDING=3><TR><TD><LABEL FOR="commande-nom">Nom :</LABEL></TD><TD><INPUT TYPE=text NAME=nom ID="commande-nom" SIZE=30 AUTOCOMPLETE="name"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-email">Email :</LABEL></TD><TD><INPUT TYPE=text NAME=email ID="commande-email" SIZE=30 AUTOCOMPLETE="email"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-adresse">Adresse :</LABEL></TD><TD><INPUT TYPE=text NAME=adresse ID="commande-adresse" SIZE=30 AUTOCOMPLETE="street-address"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-cp">Code postal :</LABEL></TD><TD><INPUT TYPE=text NAME=cp ID="commande-cp" SIZE=6 AUTOCOMPLETE="postal-code"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-ville">Ville :</LABEL></TD><TD><INPUT TYPE=text NAME=ville ID="commande-ville" SIZE=20 AUTOCOMPLETE="address-level2"></TD></TR>\n';
       h = h + '<TR><TD COLSPAN=2 ALIGN=center><INPUT TYPE=submit VALUE="Valider la commande"></TD></TR></TABLE></FORM>\n';
       h = h + bas();
       envoyer(res, h);
@@ -448,35 +400,12 @@ function traiter(req, res) {
         // TODO envoyer un mail de confirmation (marche pas sur le serveur de l'ecole)
         var h = haut('Commande enregistree');
         h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + echapper(f.nom) + ' !</B></FONT><BR><BR>\n';
-        h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + montant(apayer) + ' &euro;</B><BR>Envoyez votre cheque a : MEGASHOP 2000, 12 rue des Lilas, 59000 LILLE.</FONT><BR>\n';
+        h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + montant(apayer) + ' &euro;</B><BR>Nous preparons votre colis : livraison sous 48 h.</FONT><BR>\n';
         h = h + bas();
         envoyer(res, h, { 'Set-Cookie': ['panier=; path=/', 'code=; path=/; Max-Age=0'] });
       });
 
     // ===================== RECHERCHE =========================
-    } else if (page == 'recherche') {
-      var h = haut('Recherche');
-      h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=recherche><INPUT TYPE=text NAME=mot SIZE=25> <INPUT TYPE=submit VALUE="Chercher"></FORM><BR>\n';
-      var mot = q.mot;
-      if (mot) {
-        // A1 : le mot est cherche tel quel, ses caracteres speciaux ne sont plus interpretes
-        var re = new RegExp(mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-        var p = lireProduits();
-        h = h + '<FONT SIZE=2>Resultats pour : <B>' + echapper(mot) + '</B></FONT><BR><BR>\n';
-        var nb = 0;
-        for (var i = 0; i < p.length; i++) {
-          if (re.test(p[i].nom)) {
-            nb++;
-            h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD WIDTH=110 ALIGN=center><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=100 HEIGHT=75 BORDER=0></A></TD>';
-            h = h + '<TD VALIGN=top><FONT SIZE=2><B><A HREF="/?page=produit&id=' + p[i].id + '">' + p[i].nom + '</A></B><BR>' + p[i].desc + '</FONT></TD>';
-            h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro;</B></FONT></TD></TR></TABLE>\n';   // B5 : TTC, comme le catalogue
-          }
-        }
-        if (nb == 0) { h = h + '<FONT SIZE=2>Aucun resultat.</FONT>\n'; }
-      }
-      h = h + bas();
-      envoyer(res, h);
-
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
       var h = haut('Mentions legales');
@@ -494,8 +423,7 @@ function traiter(req, res) {
         recevoirFormulaire(req, res, function (f) {   // A7 : erreurs -> page 500
           if (f.pass != null) {
             if (f.pass == ADMIN_PASS) {
-              var jeton = crypto.randomBytes(32).toString('hex');
-              sessions_admin[jeton] = crypto.randomBytes(32).toString('hex');
+              var jeton = ouvrirSessionAdmin();
               rediriger(res, '/?page=admin', 'admin=' + jeton + '; path=/; HttpOnly; SameSite=Strict');
             } else {
               envoyer(res, haut('Administration') + '<FONT SIZE=2 COLOR=#FF0000>Mot de passe incorrect.</FONT><BR><BR>\n' + formulaireAdmin() + bas());
@@ -546,7 +474,7 @@ function traiter(req, res) {
           h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
           h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
           for (var i = 0; i < produits.length; i++) {
-            h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
+            h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3 ARIA-LABEL="Nouveau stock de ' + echapper(produits[i].nom) + '"><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
           }
           h = h + '</TABLE><BR>\n';
           var contacts = donnees.lireContacts();

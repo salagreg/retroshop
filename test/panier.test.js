@@ -106,7 +106,7 @@ describe('suppression et affichage du panier', () => {
 
     assert.match(reponse.corps, /Sous-total : 29,88 &euro;/); // 24,90 HT × 1,20
     assert.equal(totalAPayer(reponse.corps), '35,78');
-    assert.match(reponse.corps, /\(soit 234,70 F\)/);
+    assert.doesNotMatch(reponse.corps, / F\)/, 'plus de conversion en francs (T-26)');
   });
 });
 
