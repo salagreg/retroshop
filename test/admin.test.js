@@ -145,3 +145,51 @@ test("A4 · le nom saisi à la commande est échappé sur la page de confirmatio
   assert.ok(!reponse.corps.includes('<img src=x'));
   assert.ok(reponse.corps.includes('Merci &lt;img src=x onerror=alert(1)&gt; !'));
 });
+
+/** Démarre un serveur dont les sessions admin expirent après `ms` d'inactivité (C10). */
+async function serveurAvecSessionsDe(ms, t) {
+  process.env.RETROSHOP_DUREE_SESSION_ADMIN_MS = String(ms);
+  try {
+    const serveur = await demarrerServeur();
+    t.after(() => serveur.arreter());
+    return serveur;
+  } finally {
+    delete process.env.RETROSHOP_DUREE_SESSION_ADMIN_MS;
+  }
+}
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('C10 · une session admin inactive expire : retour au formulaire, actions refusées', async (t) => {
+  const serveur = await serveurAvecSessionsDe(300, t);
+  const avant = serveur.lireDonnee('commandes.json');
+  const { cookie, csrf } = await connecter(serveur);
+
+  await attendre(500);
+  const page = await serveur.get('/?page=admin', { cookie });
+  const action = await serveur.post('/?page=admin', { csrf, action: 'supprimer', id: avant[0].id }, { cookie });
+
+  assert.match(page.corps, /Mot de passe/);
+  assert.doesNotMatch(page.corps, /Commandes/);
+  assert.equal(action.statut, 403);
+  assert.deepEqual(serveur.lireDonnee('commandes.json'), avant);
+});
+
+test('C10 · chaque page admin vue prolonge la session', async (t) => {
+  const serveur = await serveurAvecSessionsDe(1000, t);
+  const { cookie } = await connecter(serveur);
+
+  for (let i = 0; i < 4; i++) {   // 4 × 400 ms = 1,6 s au total, plus que la durée de 1 s
+    await attendre(400);
+    const page = await serveur.get('/?page=admin', { cookie });
+    assert.match(page.corps, /Commandes/, `visite ${i + 1}`);
+  }
+});
+
+test('C10 · sans réglage, une session dure 30 minutes', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const { cookie } = await connecter(serveur);
+
+  await attendre(300);
+  assert.match((await serveur.get('/?page=admin', { cookie })).corps, /Commandes/);
+});
