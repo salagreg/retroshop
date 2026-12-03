@@ -160,6 +160,33 @@ function lirePanier(req) {
   return panier;
 }
 
+// B2 : raisons de refuser une commande (liste vide si elle est valide).
+// Les messages sont des textes fixes : aucune donnee du client n'y est recopiee.
+function champVide(valeur) {
+  return String(valeur == null ? '' : valeur).trim() == '';
+}
+
+function verifierCommande(f, panier, produits) {
+  var erreurs = [];
+  if (panier.length == 0) { erreurs.push('Votre panier est vide.'); }
+  if (champVide(f.nom)) { erreurs.push('Le nom est obligatoire.'); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(f.email || '').trim())) { erreurs.push('L\'adresse email est invalide.'); }
+  if (champVide(f.adresse)) { erreurs.push('L\'adresse est obligatoire.'); }
+  if (!/^\d{5}$/.test(String(f.cp || '').trim())) { erreurs.push('Le code postal doit faire 5 chiffres.'); }
+  if (champVide(f.ville)) { erreurs.push('La ville est obligatoire.'); }
+  for (var i = 0; i < panier.length; i++) {
+    for (var j = 0; j < produits.length; j++) {
+      if (produits[j].id == panier[i].id) {
+        var dispo = Number(produits[j].stock);   // stock en texte (saisi dans l'admin) : NaN, donc refuse
+        if (!(panier[i].qte <= dispo)) {
+          erreurs.push('Stock insuffisant pour ' + produits[j].nom + ' : ' + (dispo > 0 ? dispo : 0) + ' disponible(s).');
+        }
+      }
+    }
+  }
+  return erreurs;
+}
+
 function panierEnCookie(panier) {
   var s = '';
   for (var i = 0; i < panier.length; i++) {
@@ -380,6 +407,22 @@ function traiter(req, res) {
         var c = lireCookies(req);
         var cmds = lireCommandes();
         var produits = lireProduits();
+
+        // B2 : la commande est verifiee AVANT tout enregistrement ; si elle est
+        // refusee, rien n'est ecrit et le panier est conserve
+        var erreurs = verifierCommande(f, panier, produits);
+        if (erreurs.length > 0) {
+          var h = haut('Commander');
+          h = h + '<FONT SIZE=2 COLOR=#FF0000><B>La commande n\'a pas ete enregistree :</B></FONT><UL>\n';
+          for (var e = 0; e < erreurs.length; e++) {
+            h = h + '<LI><FONT SIZE=2>' + erreurs[e] + '</FONT></LI>\n';
+          }
+          h = h + '</UL><A HREF="javascript:history.back()">Corriger le formulaire</A> - <A HREF="/?page=panier">Voir le panier</A>\n';
+          h = h + bas();
+          envoyer(res, h);
+          return;
+        }
+
         var total = 0;
         for (var i = 0; i < panier.length; i++) {
           total = total + panier[i].prix * panier[i].qte;
