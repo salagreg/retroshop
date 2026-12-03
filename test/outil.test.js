@@ -46,18 +46,17 @@ test('deux serveurs peuvent tourner en même temps', async (t) => {
   assert.equal((await b.get('/')).statut, 200);
 });
 
-test("l'outil détecte un plantage du serveur et garde son journal", async (t) => {
+test("l'outil détecte l'arrêt brutal du serveur", async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  // Plantage provoqué exprès pour vérifier l'outil (l'URL de l'audit A1 ne plante plus depuis T-13) :
-  // un livre d'or illisible fait échouer l'enregistrement d'un message, qui se termine hors du filet d'erreurs.
-  require('node:fs').writeFileSync(require('node:path').join(serveur.dossier, 'data', 'livredor.json'), '{ cassé');
-  await assert.rejects(serveur.post('/?page=livredor_ajout', { nom: 'Test', message: 'plantage' }));
+  // Plus aucune requête connue ne fait planter le site (A1 en T-13, formulaires POST en T-07) :
+  // l'arrêt brutal est simulé en tuant le processus, comme une coupure de courant.
+  process.kill(serveur.pid, 'SIGKILL');
 
   assert.equal(await serveur.attendreArret(), true);
   assert.equal(serveur.enVie(), false);
-  assert.match(serveur.journal(), /SyntaxError/);
+  await assert.rejects(serveur.get('/'));
 });
 
 test('les cookies envoyés et reçus sont exploitables', async (t) => {

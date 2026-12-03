@@ -13,7 +13,7 @@ var html = require('./lib/html');
 var echapper = html.echapper;
 var formaterDate = html.formaterDate;
 var afficherDate = html.afficherDate;
-var lireFormulaire = require('./lib/formulaire').lireFormulaire;
+var recevoirFormulaire = require('./lib/formulaire').recevoirFormulaire;
 var envoyer = require('./lib/reponse').envoyer;
 var rediriger = require('./lib/reponse').rediriger;
 var servirFichier = require('./lib/statique').servirFichier;
@@ -61,7 +61,7 @@ var lireProduits = donnees.lireProduits;   // T-24 : lecture deplacee dans lib/d
 var getProduit = donnees.getProduit;
 
 function ecrireProduits(p) {
-  fs.writeFileSync('data/produits.json', JSON.stringify(p));
+  donnees.ecrireJson('data/produits.json', p);   // A7 : ecriture atomique
 }
 
 function lireCommandes() {
@@ -80,7 +80,7 @@ function prochainNumero(cmds) {
 }
 
 function ecrireCommandes(c) {
-  fs.writeFileSync('data/commandes.json', JSON.stringify(c));
+  donnees.ecrireJson('data/commandes.json', c);  // A7 : ecriture atomique
 }
 
 // A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
@@ -350,10 +350,7 @@ function traiter(req, res) {
 
     // ================= VALIDATION COMMANDE ===================
     } else if (page == 'valider') {
-      var corps = '';
-      req.on('data', function (d) { corps = corps + d; });
-      req.on('end', function () {
-        var f = lireFormulaire(corps);
+      recevoirFormulaire(req, res, function (f) {   // A7 : erreurs -> page 500
         var panier = lirePanier(req);
         var c = lireCookies(req);
         var cmds = lireCommandes();
@@ -381,7 +378,6 @@ function traiter(req, res) {
             }
           }
         }
-        ecrireProduits(produits);
         var apayer = calculerTotaux(panier, remiseDuClient(req)).apayer;
         var d = new Date();
         var cmd = {
@@ -397,7 +393,10 @@ function traiter(req, res) {
           statut: 'nouvelle'
         };
         cmds.push(cmd);
+        // A7 : la commande est enregistree AVANT le stock. Si son ecriture echoue,
+        // le stock n'est pas touche (avant : stock decremente, commande perdue).
         ecrireCommandes(cmds);
+        ecrireProduits(produits);
         // TODO envoyer un mail de confirmation (marche pas sur le serveur de l'ecole)
         var h = haut('Commande enregistree');
         h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + echapper(f.nom) + ' !</B></FONT><BR><BR>\n';
@@ -421,10 +420,7 @@ function traiter(req, res) {
     } else if (page == 'admin') {
       var session = sessionAdmin(req);
       if (req.method == 'POST') {
-        var corps = '';
-        req.on('data', function (d) { corps = corps + d; });
-        req.on('end', function () {
-          var f = lireFormulaire(corps);
+        recevoirFormulaire(req, res, function (f) {   // A7 : erreurs -> page 500
           if (f.pass != null) {
             if (f.pass == ADMIN_PASS) {
               var jeton = ouvrirSessionAdmin();

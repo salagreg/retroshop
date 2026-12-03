@@ -59,6 +59,8 @@ async function demarrerServeur() {
   return {
     url: base,
     dossier,
+    /** Numéro du processus du serveur (pour simuler un arrêt brutal). */
+    pid: processus.pid,
 
     /** GET sans suivre les redirections. `cookie` : en-tête Cookie brut, ex. 'panier=1:1:29.6'. */
     async get(chemin, { cookie } = {}) {
