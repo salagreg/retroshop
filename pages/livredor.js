@@ -21,7 +21,7 @@ function afficher(req, res) {
 
 // Enregistre un message (POST) puis revient au livre d'or.
 function ajouter(req, res) {
-  recevoirFormulaire(req, (f) => {
+  recevoirFormulaire(req, res, (f) => {
     const m = donnees.lireLivreDor();
     m.push({ nom: f.nom, message: f.message, date: formaterDate(new Date()) });
     donnees.ecrireLivreDor(m);

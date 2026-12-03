@@ -13,7 +13,7 @@ var html = require('./lib/html');
 var echapper = html.echapper;
 var formaterDate = html.formaterDate;
 var afficherDate = html.afficherDate;
-var lireFormulaire = require('./lib/formulaire').lireFormulaire;
+var recevoirFormulaire = require('./lib/formulaire').recevoirFormulaire;
 var envoyer = require('./lib/reponse').envoyer;
 var rediriger = require('./lib/reponse').rediriger;
 var servirFichier = require('./lib/statique').servirFichier;
@@ -398,10 +398,7 @@ function traiter(req, res) {
 
     // ================= VALIDATION COMMANDE ===================
     } else if (page == 'valider') {
-      var corps = '';
-      req.on('data', function (d) { corps = corps + d; });
-      req.on('end', function () {
-        var f = lireFormulaire(corps);
+      recevoirFormulaire(req, res, function (f) {   // A7 : erreurs -> page 500
         var panier = lirePanier(req);
         var c = lireCookies(req);
         var cmds = lireCommandes();
@@ -492,10 +489,7 @@ function traiter(req, res) {
     } else if (page == 'admin') {
       var session = sessionAdmin(req);
       if (req.method == 'POST') {
-        var corps = '';
-      req.on('data', function (d) { corps = corps + d; });
-      req.on('end', function () {
-        var f = lireFormulaire(corps);
+        recevoirFormulaire(req, res, function (f) {   // A7 : erreurs -> page 500
           if (f.pass != null) {
             if (f.pass == ADMIN_PASS) {
               var jeton = crypto.randomBytes(32).toString('hex');

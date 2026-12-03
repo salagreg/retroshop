@@ -26,7 +26,7 @@ function afficher(req, res, q) {
 
 // Contrôle l'email et le message (POST), les enregistre puis affiche le remerciement.
 function enregistrer(req, res) {
-  recevoirFormulaire(req, (f) => {
+  recevoirFormulaire(req, res, (f) => {
     const email = String(f.email || '').trim();
     const message = String(f.message || '').trim();
     if (email.indexOf('@') == -1 || message == '') {
