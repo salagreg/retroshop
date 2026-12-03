@@ -101,7 +101,7 @@ async function refusee(t, champs, cookie) {
 
   const reponse = await serveur.post('/?page=valider', champs, { cookie });
 
-  assert.equal(reponse.statut, 200);
+  assert.equal(reponse.statut, 400);
   assert.match(reponse.corps, /La commande n'a pas ete enregistree/);
   assert.deepEqual(reponse.cookies, [], 'le panier et le code promo sont conservés');
   assert.deepEqual(serveur.lireDonnee('commandes.json'), commandesAvant);
@@ -116,6 +116,17 @@ test('[B2 corrigé] un panier vide et des champs vides sont refusés, avec chaqu
     /code postal doit faire 5 chiffres/, /ville est obligatoire/]) {
     assert.match(reponse.corps, raison);
   }
+});
+
+test('[B2 corrigé] la commande refusée réaffiche le formulaire avec les valeurs saisies, échappées', async (t) => {
+  const piege = '"><script>alert(1)</script>';
+  const { reponse } = await refusee(t, { ...CLIENT, nom: piege, cp: '5900' }, 'panier=2:1:0');
+
+  assert.match(reponse.corps, /<FORM ACTION="\/\?page=valider" METHOD=POST/);
+  assert.match(reponse.corps, /VALUE="jean@test\.fr"/);
+  assert.match(reponse.corps, /VALUE="5900"/);
+  assert.match(reponse.corps, /VALUE="&quot;&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;"/);
+  assert.doesNotMatch(reponse.corps, /<script>alert/);
 });
 
 test('[B2 corrigé] un seul champ invalide suffit à refuser la commande', async (t) => {
