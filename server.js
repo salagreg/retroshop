@@ -75,6 +75,21 @@ function formulaireContact(email, message) {
   return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25 VALUE="' + echapper(email) + '"><BR><TEXTAREA NAME=message COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
 }
 
+// B9 : les pages sont en ISO-8859-1, donc les navigateurs envoient les formulaires
+// en ISO-8859-1 (e = %E9). querystring decode en UTF-8 par defaut, ce qui corrompait
+// les accents : on decode chaque %XX comme un caractere ISO-8859-1.
+// ATTENTION (T-26) : juste tant que les pages sont en ISO-8859-1. Si le site passe en
+// UTF-8, changer DANS LE MEME COMMIT le charset de envoyer() et ce decodage (repasser
+// a querystring.parse par defaut), sinon les accents redeviendront illisibles (e accent aigu affiche en 2 caracteres).
+// Le test B9 de test/livredor.test.js le detectera.
+function decoderLatin1(texte) {
+  return texte.replace(/%([0-9A-Fa-f]{2})/g, function (tout, hex) { return String.fromCharCode(parseInt(hex, 16)); });
+}
+
+function lireFormulaire(corps) {
+  return querystring.parse(corps, null, null, { decodeURIComponent: decoderLatin1 });
+}
+
 function getProduit(id) {
   var p = lireProduits();
   for (var i = 0; i < p.length; i++) {
@@ -451,7 +466,7 @@ function traiter(req, res) {
       var corps = '';
       req.on('data', function (d) { corps = corps + d; });
       req.on('end', function () {
-        var f = querystring.parse(corps);
+        var f = lireFormulaire(corps);
         var panier = lirePanier(req);
         var c = lireCookies(req);
         var cmds = lireCommandes();
@@ -534,7 +549,7 @@ function traiter(req, res) {
       var corps = '';
       req.on('data', function (d) { corps = corps + d; });
       req.on('end', function () {
-        var f = querystring.parse(corps);
+        var f = lireFormulaire(corps);
         var m = lireLivreDor();
         var d = new Date();
         m.push({ nom: f.nom, message: f.message, date: formaterDate(d) });
@@ -560,7 +575,7 @@ function traiter(req, res) {
       var corps = '';
       req.on('data', function (d) { corps = corps + d; });
       req.on('end', function () {
-        var f = querystring.parse(corps);
+        var f = lireFormulaire(corps);
         var email = String(f.email || '').trim();
         var message = String(f.message || '').trim();
         if (email.indexOf('@') == -1 || message == '') {
@@ -594,7 +609,7 @@ function traiter(req, res) {
         var corps = '';
         req.on('data', function (d) { corps = corps + d; });
         req.on('end', function () {
-          var f = querystring.parse(corps);
+          var f = lireFormulaire(corps);
           if (f.pass != null) {
             if (f.pass == ADMIN_PASS) {
               var jeton = crypto.randomBytes(32).toString('hex');
