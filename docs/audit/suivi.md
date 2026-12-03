@@ -20,7 +20,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B4 | Majeure | Tri par prix alphabétique | corrigé | T-18 | `test/pages.test.js` | 5b5fed7 |
 | B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | **corrigé** : TVA 20 %, prix TTC partout (recherche comprise), montants arrondis au centime et affichés avec une virgule ; calcul des totaux unique (`calculerTotaux()`) | T-10 | `prix.test.js`, `panier.test.js`, `commande.test.js` [B5 corrigé] | |
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | corrigé | T-19 | `test/compteur.test.js` | 95c870d |
-| B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (**hypothèse confirmée** en T-03 : ids 2, 3, 3) | T-11 | `commande.test.js` [B7] | |
+| B7 | Majeure | Numéros de commande réutilisés après suppression | **corrigé** : numéro = plus grand numéro existant + 1 (`prochainNumero()`) ; limite connue : si la **dernière** commande est supprimée, son numéro peut être redonné | T-11 | `commande.test.js` [B7 corrigé] | |
 | B8 | Majeure | Formulaire de contact vers un script inexistant | corrigé | T-20 | `test/contact.test.js` | 93bc658 |
 | B9 | Majeure | Accents du livre d'or corrompus | corrigé | T-21 | `test/livredor.test.js` | 6cd220d |
 | B10 | Majeure | 404 renvoyées en statut 200 | corrigé | T-22 | `test/erreurs.test.js` | 6765c54 |

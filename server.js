@@ -64,6 +64,16 @@ function lireCommandes() {
   return JSON.parse(contenu);
 }
 
+// B7 : numero d'une nouvelle commande = plus grand numero existant + 1.
+// (nombre de commandes + 1 redonnait un numero existant apres une suppression)
+function prochainNumero(cmds) {
+  var max = 0;
+  for (var i = 0; i < cmds.length; i++) {
+    if (Number(cmds[i].id) > max) { max = Number(cmds[i].id); }
+  }
+  return max + 1;
+}
+
 function ecrireCommandes(c) {
   fs.writeFileSync('data/commandes.json', JSON.stringify(c));
 }
@@ -440,7 +450,7 @@ function traiter(req, res) {
         var apayer = calculerTotaux(panier, remiseDuClient(req)).apayer;
         var d = new Date();
         var cmd = {
-          id: cmds.length + 1,
+          id: prochainNumero(cmds),
           date: formaterDate(d),
           nom: f.nom,
           email: f.email,
