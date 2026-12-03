@@ -12,7 +12,7 @@ test('B6 · une visite de page compte 1, quels que soient les fichiers qu’elle
   const accueil = await serveur.get('/');
   await serveur.get('/css/style.css');
   await serveur.get('/js/scripts.js');
-  await serveur.get('/img/banniere.png');
+  await serveur.get('/img/banniere.jpg');
   await serveur.get('/son/fond.mid');
 
   assert.match(accueil.corps, new RegExp(`visiteur n&deg;<BR><B>${depart + 1}</B>`));
