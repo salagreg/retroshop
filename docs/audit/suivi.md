@@ -18,7 +18,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | **corrigé côté commande** (panier vide, champs obligatoires, e-mail, code postal, stock insuffisant ou non numérique → refus, rien n'est enregistré) / **à traiter côté admin** (stock saisi négatif ou en texte, après le merge de T-16) | T-09 | `commande.test.js` [B2 corrigé] | |
 | B3 | Majeure | Dates fausses (mois −1, année 126) | corrigé | T-17 | `test/dates.test.js`, `test/livredor.test.js`, `test/commande.test.js` [B3] | 59cc0ba |
 | B4 | Majeure | Tri par prix alphabétique | corrigé | T-18 | `test/pages.test.js` | 5b5fed7 |
-| B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | à traiter (caractérisé : arrondis) | T-10 | `panier.test.js` [B5] | |
+| B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | **corrigé** : TVA 20 %, prix TTC partout (recherche comprise), montants arrondis au centime et affichés avec une virgule ; calcul des totaux unique (`calculerTotaux()`) | T-10 | `prix.test.js`, `panier.test.js`, `commande.test.js` [B5 corrigé] | |
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | corrigé | T-19 | `test/compteur.test.js` | 95c870d |
 | B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (**hypothèse confirmée** en T-03 : ids 2, 3, 3) | T-11 | `commande.test.js` [B7] | |
 | B8 | Majeure | Formulaire de contact vers un script inexistant | corrigé | T-20 | `test/contact.test.js` | 93bc658 |
