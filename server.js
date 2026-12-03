@@ -68,15 +68,32 @@ function ecrireCommandes(c) {
 }
 
 // A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
-// jeton de session (cookie) -> jeton anti-CSRF (champ cache des formulaires)
+// jeton de session (cookie) -> { csrf : jeton anti-CSRF des formulaires, expire : date limite }
 var sessions_admin = Object.create(null);
+
+// C10 : une session expire apres 30 min sans activite (reglable pour les tests)
+var DUREE_SESSION_ADMIN_MS = Number(process.env.RETROSHOP_DUREE_SESSION_ADMIN_MS) || 30 * 60 * 1000;
+
+function ouvrirSessionAdmin() {
+  var maintenant = Date.now();
+  for (var jeton in sessions_admin) {          // C10 : purge des sessions expirees
+    if (sessions_admin[jeton].expire < maintenant) { delete sessions_admin[jeton]; }
+  }
+  var nouveau = crypto.randomBytes(32).toString('hex');
+  sessions_admin[nouveau] = { csrf: crypto.randomBytes(32).toString('hex'), expire: maintenant + DUREE_SESSION_ADMIN_MS };
+  return nouveau;
+}
 
 function sessionAdmin(req) {
   var c = lireCookies(req);
-  if (c.admin && sessions_admin[c.admin]) {
-    return { jeton: c.admin, csrf: sessions_admin[c.admin] };
+  var s = c.admin ? sessions_admin[c.admin] : null;
+  if (!s) { return null; }
+  if (s.expire < Date.now()) {                 // C10 : session expiree
+    delete sessions_admin[c.admin];
+    return null;
   }
-  return null;
+  s.expire = Date.now() + DUREE_SESSION_ADMIN_MS;   // chaque requete prolonge la session
+  return { jeton: c.admin, csrf: s.csrf };
 }
 
 function formulaireAdmin() {
@@ -504,8 +521,7 @@ function traiter(req, res) {
           var f = lireFormulaire(corps);
           if (f.pass != null) {
             if (f.pass == ADMIN_PASS) {
-              var jeton = crypto.randomBytes(32).toString('hex');
-              sessions_admin[jeton] = crypto.randomBytes(32).toString('hex');
+              var jeton = ouvrirSessionAdmin();
               rediriger(res, '/?page=admin', 'admin=' + jeton + '; path=/; HttpOnly; SameSite=Strict');
             } else {
               envoyer(res, haut('Administration') + '<FONT SIZE=2 COLOR=#FF0000>Mot de passe incorrect.</FONT><BR><BR>\n' + formulaireAdmin() + bas());
