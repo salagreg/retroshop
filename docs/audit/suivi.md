@@ -30,7 +30,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | C3 | Mineure | `url.parse()` déprécié, logs de debug | corrigé | T-24 | `test/serveur.test.js` | 3f03c6e |
 | C4 | Mineure | Accès disque synchrones à chaque requête | à traiter | | | |
 | C5 | Mineure | Images trop lourdes, fichiers morts publics | à traiter | | | |
-| C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | à traiter | | | |
+| C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | **corrigé** : HTML actuel (doctype, lang, viewport, UTF-8), mise en page responsive sans tableau fixe, plus de `<MARQUEE>`/`<BLINK>`/`<BGSOUND>` ni de scripts IE/Netscape ; requêtes : accueil 28 → 8, catalogue 34 → 13. Poids encore dominé par les photos (C5) | T-26 | `front.test.js` | 02f9f29 |
 | C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
 | C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
