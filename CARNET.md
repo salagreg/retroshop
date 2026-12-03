@@ -27,4 +27,5 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 
 - **Claude Code (Opus 5.5)** pour les deux membres : agent en terminal capable de lire tout le dépôt, lancer le serveur et les tests, ce qui colle à un projet de reprise de code existant.
 - **`node:test`** pour les tests : natif dans Node, aucune dépendance ajoutée à un projet qui n'en a pas.
+- **GitHub Actions** pour lancer `npm test` sur chaque PR : service intégré à GitHub, aucune dépendance ajoutée au projet. Ajouté après la perte de `quantite()` lors d'une résolution de conflit (#46, corrigé par #50) : les tests la détectaient, mais n'avaient pas été relancés avant le merge.
 - **Outil de secours** en cas de quota épuisé : GitHub Copilot dans VS Code (lit les mêmes règles via `AGENTS.md`).
