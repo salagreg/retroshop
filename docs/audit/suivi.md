@@ -22,7 +22,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | corrigé | T-19 | `test/compteur.test.js` | 95c870d |
 | B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (hypothèse) | | | |
 | B8 | Majeure | Formulaire de contact vers un script inexistant | corrigé | T-20 | `test/contact.test.js` | 93bc658 |
-| B9 | Majeure | Accents du livre d'or corrompus | à traiter (hypothèse confirmée par un test en T-04) | T-04 | `test/livredor.test.js` | 0bc0cfa |
+| B9 | Majeure | Accents du livre d'or corrompus | corrigé | T-21 | `test/livredor.test.js` | 6cd220d |
 | B10 | Majeure | 404 renvoyées en statut 200 | à traiter | | | |
 | B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter | | | |
 | C1 | Mineure | `server.js` monolithique, duplications | à traiter | | | |
