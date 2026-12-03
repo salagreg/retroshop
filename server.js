@@ -66,6 +66,15 @@ function formulaireAdmin() {
   return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
 }
 
+function lireContacts() {
+  if (!fs.existsSync('data/contacts.json')) { return []; }
+  return JSON.parse(fs.readFileSync('data/contacts.json', 'utf8'));
+}
+
+function formulaireContact(email, message) {
+  return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25 VALUE="' + echapper(email) + '"><BR><TEXTAREA NAME=message COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
+}
+
 function getProduit(id) {
   var p = lireProduits();
   for (var i = 0; i < p.length; i++) {
@@ -533,9 +542,36 @@ function traiter(req, res) {
     } else if (page == 'contact') {
       var h = haut('Contact');
       h = h + '<FONT SIZE=2>MEGASHOP 2000<BR>12 rue des Lilas<BR>59000 LILLE<BR>Tel : 03 20 00 00 00 (de 9h a 12h)<BR>Email : <A HREF="mailto:jm@megashop2000.fr">jm@megashop2000.fr</A></FONT><BR><BR>\n';
-      h = h + '<FORM ACTION="/cgi-bin/formmail.pl" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25><BR><TEXTAREA NAME=message COLS=40 ROWS=5></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
+      if (q.envoye == '1') {
+        h = h + '<FONT SIZE=2 COLOR=#00FF00><B>Merci, votre message a bien ete enregistre. Nous vous repondrons par email.</B></FONT><BR><BR>\n';
+      }
+      h = h + formulaireContact();
       h = h + bas();
       envoyer(res, h);
+
+    // B8 : le formulaire postait vers /cgi-bin/formmail.pl, qui n'existe pas.
+    // Le message est maintenant enregistre dans data/contacts.json et lu dans l'admin
+    // (pas d'envoi d'e-mail : il ne marchait pas sur le serveur, cf. TODO de la commande).
+    } else if (page == 'contact_envoi') {
+      var corps = '';
+      req.on('data', function (d) { corps = corps + d; });
+      req.on('end', function () {
+        var f = querystring.parse(corps);
+        var email = String(f.email || '').trim();
+        var message = String(f.message || '').trim();
+        if (email.indexOf('@') == -1 || message == '') {
+          var h = haut('Contact');
+          h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Merci d\'indiquer votre email et votre message.</B></FONT><BR><BR>\n';
+          h = h + formulaireContact(email, message);
+          h = h + bas();
+          envoyer(res, h);
+          return;
+        }
+        var messages = lireContacts();
+        messages.push({ email: email, message: message, date: formaterDate(new Date()) });
+        fs.writeFileSync('data/contacts.json', JSON.stringify(messages));
+        rediriger(res, '/?page=contact&envoye=1');
+      });
 
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
@@ -610,6 +646,13 @@ function traiter(req, res) {
           h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
           for (var i = 0; i < produits.length; i++) {
             h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
+          }
+          h = h + '</TABLE><BR>\n';
+          var contacts = lireContacts();
+          h = h + '<FONT SIZE=3><B>Messages de contact</B></FONT><BR>\n';
+          h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
+          for (var i = contacts.length - 1; i >= 0; i--) {
+            h = h + '<TR><TD><FONT SIZE=1>' + echapper(contacts[i].date) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(contacts[i].email) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(contacts[i].message) + '</FONT></TD></TR>\n';
           }
           h = h + '</TABLE>\n';
         }
