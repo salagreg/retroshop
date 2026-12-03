@@ -14,7 +14,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | A5 | Critique | XSS réfléchie dans la recherche | à traiter | | | |
 | A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | non traité (mot de passe, décision d'équipe) / à traiter (reste) | | | |
 | A7 | Critique | Pertes de commandes : écriture non atomique | hypothèse en partie infirmée (T-03) : 10 commandes simultanées sont toutes enregistrées, le traitement étant synchrone. Reste à étudier : arrêt du processus pendant l'écriture, site hors ligne après un plantage (A1) | T-07 | `commande.test.js` [A7] | |
-| B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter (caractérisé) | T-08 | `panier.test.js` [B1] | |
+| B1 | Majeure | Quantités concaténées (1 + 1 = 11) | **corrigé** : quantités converties en entiers ; quantité ajoutée invalide → 1, ligne du cookie invalide retirée | T-08 | `panier.test.js`, `commande.test.js` [B1 corrigé] | |
 | B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | à traiter (caractérisé) | T-09 | `panier.test.js`, `commande.test.js` [B2] | |
 | B3 | Majeure | Dates fausses (mois −1, année 126) | à traiter (caractérisé pour les commandes) | T-17 | `commande.test.js` [B3] | |
 | B4 | Majeure | Tri par prix alphabétique | à traiter | | | |
