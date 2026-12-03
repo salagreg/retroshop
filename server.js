@@ -22,6 +22,18 @@ var gabarit = require('./lib/gabarit');
 var haut = gabarit.haut;
 var bas = gabarit.bas;
 var erreurs = require('./lib/erreurs');
+var donnees = require('./lib/donnees');
+var livredor = require('./pages/livredor');
+var contact = require('./pages/contact');
+
+// T-24 : pages deja sorties de ce fichier (pages/), appelees avec (req, res, q).
+// Les autres pages sont encore dans la chaine de if de traiter().
+var PAGES = {
+  livredor: livredor.afficher,
+  livredor_ajout: livredor.ajouter,
+  contact: contact.afficher,
+  contact_envoi: contact.enregistrer
+};
 
 var PORT = 8080;
 var TVA = 19.6;            // taux de TVA
@@ -52,11 +64,6 @@ function ecrireCommandes(c) {
   fs.writeFileSync('data/commandes.json', JSON.stringify(c));
 }
 
-function lireLivreDor() {
-  var contenu = fs.readFileSync('data/livredor.json', 'utf8');
-  return JSON.parse(contenu);
-}
-
 // A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
 // jeton de session (cookie) -> jeton anti-CSRF (champ cache des formulaires)
 var sessions_admin = Object.create(null);
@@ -71,15 +78,6 @@ function sessionAdmin(req) {
 
 function formulaireAdmin() {
   return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
-}
-
-function lireContacts() {
-  if (!fs.existsSync('data/contacts.json')) { return []; }
-  return JSON.parse(fs.readFileSync('data/contacts.json', 'utf8'));
-}
-
-function formulaireContact(email, message) {
-  return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25 VALUE="' + echapper(email) + '"><BR><TEXTAREA NAME=message COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
 }
 
 function getProduit(id) {
@@ -181,7 +179,10 @@ function traiter(req, res) {
 
   // ======================= ACCUEIL =========================
   if (pathname == '/' || pathname == '/index.html') {
-    if (page == 'accueil') {
+    if (Object.prototype.hasOwnProperty.call(PAGES, page)) {
+      PAGES[page](req, res, q);
+
+    } else if (page == 'accueil') {
       var p = lireProduits();
       var h = haut('Accueil');
       h = h + '<CENTER><FONT FACE="Comic Sans MS" SIZE=5 COLOR=#00FF00><B>Bienvenue sur MEGASHOP 2000 !!!</B></FONT><BR>\n';
@@ -404,65 +405,6 @@ function traiter(req, res) {
       h = h + bas();
       envoyer(res, h);
 
-    // ==================== LIVRE D'OR =========================
-    } else if (page == 'livredor') {
-      var m = lireLivreDor();
-      var h = haut('Livre d\'or');
-      h = h + '<FONT SIZE=2>Laissez-nous un petit mot !</FONT><BR><BR>\n';
-      h = h + '<FORM ACTION="/?page=livredor_ajout" METHOD=POST><FONT SIZE=2>Nom : </FONT><INPUT TYPE=text NAME=nom SIZE=20><BR><TEXTAREA NAME=message COLS=40 ROWS=4></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM><BR>\n';
-      for (var i = m.length - 1; i >= 0; i--) {
-        h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD BGCOLOR=#000066><FONT SIZE=1>' + echapper(m[i].nom) + ' - ' + echapper(afficherDate(m[i].date)) + '</FONT></TD></TR><TR><TD><FONT SIZE=2>' + echapper(m[i].message) + '</FONT></TD></TR></TABLE><BR>\n';
-      }
-      h = h + bas();
-      envoyer(res, h);
-
-    } else if (page == 'livredor_ajout') {
-      var corps = '';
-      req.on('data', function (d) { corps = corps + d; });
-      req.on('end', function () {
-        var f = lireFormulaire(corps);
-        var m = lireLivreDor();
-        var d = new Date();
-        m.push({ nom: f.nom, message: f.message, date: formaterDate(d) });
-        fs.writeFileSync('data/livredor.json', JSON.stringify(m));
-        rediriger(res, '/?page=livredor');
-      });
-
-    // ====================== CONTACT ==========================
-    } else if (page == 'contact') {
-      var h = haut('Contact');
-      h = h + '<FONT SIZE=2>MEGASHOP 2000<BR>12 rue des Lilas<BR>59000 LILLE<BR>Tel : 03 20 00 00 00 (de 9h a 12h)<BR>Email : <A HREF="mailto:jm@megashop2000.fr">jm@megashop2000.fr</A></FONT><BR><BR>\n';
-      if (q.envoye == '1') {
-        h = h + '<FONT SIZE=2 COLOR=#00FF00><B>Merci, votre message a bien ete enregistre. Nous vous repondrons par email.</B></FONT><BR><BR>\n';
-      }
-      h = h + formulaireContact();
-      h = h + bas();
-      envoyer(res, h);
-
-    // B8 : le formulaire postait vers /cgi-bin/formmail.pl, qui n'existe pas.
-    // Le message est maintenant enregistre dans data/contacts.json et lu dans l'admin
-    // (pas d'envoi d'e-mail : il ne marchait pas sur le serveur, cf. TODO de la commande).
-    } else if (page == 'contact_envoi') {
-      var corps = '';
-      req.on('data', function (d) { corps = corps + d; });
-      req.on('end', function () {
-        var f = lireFormulaire(corps);
-        var email = String(f.email || '').trim();
-        var message = String(f.message || '').trim();
-        if (email.indexOf('@') == -1 || message == '') {
-          var h = haut('Contact');
-          h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Merci d\'indiquer votre email et votre message.</B></FONT><BR><BR>\n';
-          h = h + formulaireContact(email, message);
-          h = h + bas();
-          envoyer(res, h);
-          return;
-        }
-        var messages = lireContacts();
-        messages.push({ email: email, message: message, date: formaterDate(new Date()) });
-        fs.writeFileSync('data/contacts.json', JSON.stringify(messages));
-        rediriger(res, '/?page=contact&envoye=1');
-      });
-
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
       var h = haut('Mentions legales');
@@ -538,7 +480,7 @@ function traiter(req, res) {
             h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
           }
           h = h + '</TABLE><BR>\n';
-          var contacts = lireContacts();
+          var contacts = donnees.lireContacts();
           h = h + '<FONT SIZE=3><B>Messages de contact</B></FONT><BR>\n';
           h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
           for (var i = contacts.length - 1; i >= 0; i--) {

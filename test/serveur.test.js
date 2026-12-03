@@ -40,3 +40,14 @@ test('un chemin qui remonte au-dessus de public/ ne sert jamais un fichier du se
     assert.doesNotMatch(reponse.corps, /require\(|"email"/, chemin);
   }
 });
+
+test('un nom de page qui existe sur tout objet JavaScript (constructor, toString…) répond 404', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  for (const page of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    const reponse = await serveur.get('/?page=' + page);
+    assert.equal(reponse.statut, 404, page);
+  }
+  assert.equal(serveur.enVie(), true);
+});
