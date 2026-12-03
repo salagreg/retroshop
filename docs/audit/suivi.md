@@ -20,11 +20,11 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B4 | Majeure | Tri par prix alphabétique | corrigé | T-18 | `test/pages.test.js` | 5b5fed7 |
 | B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | **corrigé** : TVA 20 %, prix TTC partout (recherche comprise), montants arrondis au centime et affichés avec une virgule ; calcul des totaux unique (`calculerTotaux()`) | T-10 | `prix.test.js`, `panier.test.js`, `commande.test.js` [B5 corrigé] | |
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | corrigé | T-19 | `test/compteur.test.js` | 95c870d |
-| B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (**hypothèse confirmée** en T-03 : ids 2, 3, 3) | T-11 | `commande.test.js` [B7] | |
+| B7 | Majeure | Numéros de commande réutilisés après suppression | **corrigé** : numéro = plus grand numéro existant + 1 (`prochainNumero()`) ; limite connue : si la **dernière** commande est supprimée, son numéro peut être redonné | T-11 | `commande.test.js` [B7 corrigé] | |
 | B8 | Majeure | Formulaire de contact vers un script inexistant | corrigé | T-20 | `test/contact.test.js` | 93bc658 |
 | B9 | Majeure | Accents du livre d'or corrompus | corrigé | T-21 | `test/livredor.test.js` | 6cd220d |
 | B10 | Majeure | 404 renvoyées en statut 200 | corrigé | T-22 | `test/erreurs.test.js` | 6765c54 |
-| B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter (caractérisé) | T-12 | `panier.test.js` [B11] | |
+| B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | **corrigé** : seuil de 50 € (choix de 2004, commit 65e06f1), 50 € compris (« à partir de ») ; le bandeau lit la même valeur que le calcul (`lib/prix.js`) | T-12 | `calcul.test.js`, `panier.test.js` [B11 corrigé] | |
 | C1 | Mineure | `server.js` monolithique, duplications | en cours : gabarit, réponses, erreurs, statiques, compteur, données, prix ; pages accueil, catalogue, produit, recherche, livre d'or, contact sorties dans `pages/` / reste : panier, commande, admin, mentions (après T-07, T-11, T-12) | T-24 | `test/serveur.test.js` + comparaison du HTML avec main | cf2475d |
 | C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |
 | C3 | Mineure | `url.parse()` déprécié, logs de debug | corrigé | T-24 | `test/serveur.test.js` | 3f03c6e |

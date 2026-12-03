@@ -153,20 +153,26 @@ test('[B2 corrigé] un produit dont le stock n’est pas un nombre ne peut pas �
   assert.equal(serveur.lireDonnee('commandes.json').length, 3);
 });
 
-test('[B7] après une suppression dans l’admin, le numéro de la commande suivante existe déjà', async (t) => {
-  const serveur = await serveurDeTest(t);
-  const idsAvant = serveur.lireDonnee('commandes.json').map((c) => c.id);
-  assert.deepEqual(idsAvant, [1, 2, 3]);
-
-  // Suppression par l'admin, en POST avec session et jeton anti-CSRF depuis T-16 (A6).
+// Suppression d'une commande par l'admin, en POST avec session et jeton anti-CSRF depuis T-16 (A6).
+async function supprimerCommande(serveur, id) {
   const connexion = await serveur.post('/?page=admin', { pass: 'admin123' });
   const cookie = connexion.cookies[0].split(';')[0];
   const csrf = (await serveur.get('/?page=admin', { cookie })).corps.match(/NAME=csrf VALUE=([0-9a-f]+)/)[1];
-  await serveur.post('/?page=admin', { csrf, action: 'supprimer', id: 1 }, { cookie });
-  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:1:8.25' });
+  await serveur.post('/?page=admin', { csrf, action: 'supprimer', id }, { cookie });
+}
 
-  assert.deepEqual(serveur.lireDonnee('commandes.json').map((c) => c.id), [2, 3, 3]);
-});
+for (const [supprimee, attendus] of [[1, [2, 3, 4]], [2, [1, 3, 4]]]) {
+  test(`[B7 corrigé] après la suppression de la commande ${supprimee}, la suivante prend un numéro libre`, async (t) => {
+    const serveur = await serveurDeTest(t);
+    assert.deepEqual(serveur.lireDonnee('commandes.json').map((c) => c.id), [1, 2, 3]);
+
+    await supprimerCommande(serveur, supprimee);
+    const reponse = await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:1:0' });
+
+    assert.deepEqual(serveur.lireDonnee('commandes.json').map((c) => c.id), attendus);
+    assert.match(reponse.corps, /commande n&deg;4 /, 'le numéro annoncé au client est celui enregistré');
+  });
+}
 
 test('[A7] 10 commandes envoyées en même temps sont toutes enregistrées, avec des numéros distincts', async (t) => {
   // Remet en cause l'hypothèse A7 « commandes perdues par accès concurrents » :
