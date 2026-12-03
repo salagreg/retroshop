@@ -66,14 +66,18 @@ test('A1 · ajouter un produit inconnu affiche un message, le panier ne change p
   assert.equal(serveur.enVie(), true);
 });
 
-test('A1 · une ligne de panier avec un produit inconnu est ignorée', async (t) => {
+test('A1 · une ligne de panier avec un produit inconnu est ignorée (filtrée par lirePanier depuis T-05)', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  const reponse = await serveur.get('/?page=panier', { cookie: 'panier=999:1:10|1:1:20' });
+  const mixte = await serveur.get('/?page=panier', { cookie: 'panier=999:1:10|1:1:20' });
+  const seul = await serveur.get('/?page=panier', { cookie: 'panier=1:1:20' });
 
-  assert.equal(reponse.statut, 200);
-  assert.match(reponse.corps, /Sous-total : 20 &euro;/);
+  // Le prix est relu dans le catalogue (A2, T-05) : on compare au panier sans la ligne inconnue.
+  const sousTotal = (r) => r.corps.match(/Sous-total : ([^ ]+) &euro;/)[1];
+  assert.equal(mixte.statut, 200);
+  assert.equal(sousTotal(mixte), sousTotal(seul));
+  assert.ok(!mixte.corps.includes('page=suppr&id=999'), 'aucune ligne affichée pour le produit inconnu');
   assert.equal(serveur.enVie(), true);
 });
 
