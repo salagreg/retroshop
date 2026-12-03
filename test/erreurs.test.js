@@ -53,12 +53,13 @@ test('A1 · ajouter un produit inconnu au panier fait planter le serveur', async
   assert.match(serveur.journal(), /reading 'prix'/);
 });
 
-test('A1 · un panier contenant un produit inconnu fait planter le serveur', async (t) => {
+test('A1 · un panier contenant un produit inconnu ne plante plus : la ligne est ignorée (depuis T-05)', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  await assert.rejects(serveur.get('/?page=panier', { cookie: 'panier=999:1:10' }));
+  const reponse = await serveur.get('/?page=panier', { cookie: 'panier=999:1:10' });
 
-  assert.equal(await serveur.attendreArret(), true);
-  assert.match(serveur.journal(), /reading 'nom'/);
+  assert.equal(reponse.statut, 200);
+  assert.match(reponse.corps, /Votre panier est vide/);
+  assert.equal(serveur.enVie(), true);
 });
