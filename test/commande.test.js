@@ -74,13 +74,13 @@ test('[A2 corrigé] une ligne dont le produit n’existe pas n’est pas enregis
   assert.equal(commande.total, 14.1524);
 });
 
-test('[B3] la date enregistrée a le mois décalé de 1 et l’année sur 3 chiffres', async (t) => {
+test('[B3] la date enregistrée est au format jj/mm/aaaa (corrigé en T-17)', async (t) => {
   const serveur = await serveurDeTest(t);
   const d = new Date();
 
   await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:1:8.25' });
 
-  const attendu = `${d.getDate()}/${d.getMonth()}/${d.getFullYear() - 1900}`; // ex. 1/11/126 pour le 1er décembre 2026
+  const attendu = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; // ex. 01/12/2026
   assert.equal(serveur.lireDonnee('commandes.json').at(-1).date, attendu);
 });
 
