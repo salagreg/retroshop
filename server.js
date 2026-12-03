@@ -8,6 +8,13 @@ var fs = require('fs');
 var querystring = require('querystring');
 var crypto = require('crypto');
 
+// T-24 : modules extraits de ce fichier
+var html = require('./lib/html');
+var echapper = html.echapper;
+var formaterDate = html.formaterDate;
+var afficherDate = html.afficherDate;
+var lireFormulaire = require('./lib/formulaire').lireFormulaire;
+
 var PORT = 8080;
 var TVA = 19.6;            // taux de TVA
 var tva = 0.196;           // pareil mais en decimal (ne pas toucher)
@@ -74,21 +81,6 @@ function formulaireContact(email, message) {
   return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25 VALUE="' + echapper(email) + '"><BR><TEXTAREA NAME=message COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
 }
 
-// B9 : les pages sont en ISO-8859-1, donc les navigateurs envoient les formulaires
-// en ISO-8859-1 (e = %E9). querystring decode en UTF-8 par defaut, ce qui corrompait
-// les accents : on decode chaque %XX comme un caractere ISO-8859-1.
-// ATTENTION (T-26) : juste tant que les pages sont en ISO-8859-1. Si le site passe en
-// UTF-8, changer DANS LE MEME COMMIT le charset de envoyer() et ce decodage (repasser
-// a querystring.parse par defaut), sinon les accents redeviendront illisibles (e accent aigu affiche en 2 caracteres).
-// Le test B9 de test/livredor.test.js le detectera.
-function decoderLatin1(texte) {
-  return texte.replace(/%([0-9A-Fa-f]{2})/g, function (tout, hex) { return String.fromCharCode(parseInt(hex, 16)); });
-}
-
-function lireFormulaire(corps) {
-  return querystring.parse(corps, null, null, { decodeURIComponent: decoderLatin1 });
-}
-
 function getProduit(id) {
   var p = lireProduits();
   for (var i = 0; i < p.length; i++) {
@@ -97,29 +89,6 @@ function getProduit(id) {
     }
   }
   return null;
-}
-
-// A4, A5 : toute donnee venant d'un utilisateur passe par ici avant d'etre mise dans le HTML
-function echapper(texte) {
-  return String(texte == null ? '' : texte)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-// B3 : date au format jj/mm/aaaa (getMonth() commence a 0, getYear() renvoie annee - 1900)
-function formaterDate(d) {
-  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
-}
-
-// B3 : les dates deja enregistrees avec l'ancien bug (ex. 15/9/104 pour le 15/10/2004)
-// sont corrigees a l'affichage, les donnees ne sont pas modifiees
-function afficherDate(texte) {
-  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{3})$/.exec(String(texte));
-  if (m == null) { return texte; }
-  return formaterDate(new Date(Number(m[3]) + 1900, Number(m[2]), Number(m[1])));
 }
 
 function ttc(prix_ht) {
