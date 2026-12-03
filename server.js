@@ -121,6 +121,8 @@ function lireCookies(req) {
 }
 
 // le panier est stocke dans un cookie : id:qte:prix|id:qte:prix
+// Le prix du cookie est ignore (le client peut le modifier) : il est toujours
+// relu dans le catalogue. Une ligne dont le produit n'existe pas est retiree.
 function lirePanier(req) {
   var c = lireCookies(req);
   var panier = [];
@@ -128,7 +130,10 @@ function lirePanier(req) {
     var lignes = c.panier.split('|');
     for (var i = 0; i < lignes.length; i++) {
       var l = lignes[i].split(':');
-      panier.push({ id: l[0], qte: l[1], prix: l[2] });
+      var produit = getProduit(l[0]);
+      if (produit != null) {
+        panier.push({ id: l[0], qte: l[1], prix: ttc(produit.prix) });
+      }
     }
   }
   return panier;
@@ -383,7 +388,6 @@ function traiter(req, res) {
         h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=2><B>Produit</B></FONT></TD><TD><FONT SIZE=2><B>Prix</B></FONT></TD><TD><FONT SIZE=2><B>Qte</B></FONT></TD><TD><FONT SIZE=2><B>Total</B></FONT></TD><TD>&nbsp;</TD></TR>\n';
         for (var i = 0; i < panier.length; i++) {
           var p = getProduit(panier[i].id);   // on relit le fichier a chaque ligne
-          if (p == null) { continue; }        // A1 : produit inconnu (supprime du catalogue ?) : ligne ignoree
           var sous = panier[i].prix * panier[i].qte;
           total = total + sous;
           h = h + '<TR><TD><FONT SIZE=2>' + p.nom + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].prix + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].qte + '</FONT></TD><TD><FONT SIZE=2>' + sous + '</FONT></TD><TD><A HREF="/?page=suppr&id=' + panier[i].id + '" onClick="return confirm(\'Etes vous sur ??\')"><FONT SIZE=1>supprimer</FONT></A></TD></TR>\n';
