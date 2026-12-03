@@ -40,7 +40,7 @@ test('le catalogue filtre par catégorie', async (t) => {
   const produits = serveur.lireDonnee('produits.json');
 
   for (const p of produits) {
-    const affiche = reponse.corps.includes(`>${p.nom}</A>`);
+    const affiche = reponse.corps.includes(`>${p.nom.replace(/"/g, '&quot;')}</a></h3>`);   // carte produit (T-26)
     assert.equal(affiche, p.cat === 'reseau', p.nom);
   }
 });
@@ -51,7 +51,7 @@ test('B4 · le tri par prix est numérique croissant', async (t) => {
 
   const reponse = await serveur.get('/?page=catalogue&tri=prix');
   const produits = serveur.lireDonnee('produits.json');
-  const contenu = reponse.corps.slice(reponse.corps.indexOf('<main'), reponse.corps.indexOf('</main>'));  // hors en-tête et pied
+  const contenu = reponse.corps.slice(reponse.corps.indexOf('<main'), reponse.corps.indexOf('</main>'));  // hors « promo du jour »
   const ordreAffiche = [...contenu.matchAll(/page=produit&id=(\d+)">[^<]/g)].map((m) => Number(m[1]));
   const ordreNumerique = [...produits].sort((a, b) => Number(a.prix) - Number(b.prix)).map((p) => p.id);
   const prixAffiches = ordreAffiche.map((id) => Number(produits.find((p) => p.id === id).prix));

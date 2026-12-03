@@ -11,11 +11,11 @@ after(() => serveur.arreter());
 // Plus aucun nombre à rallonge du type 29.780399999999997 dans une page.
 const SANS_DECIMALES_EN_TROP = /\d+[.,]\d{3,}/;
 
-test('[B5 corrigé] la fiche produit affiche le prix TTC à 20 % et sa conversion en francs, arrondis', async () => {
+test('[B5 corrigé] la fiche produit affiche le prix TTC à 20 %, arrondi, sans conversion en francs (T-26)', async () => {
   const { corps } = await serveur.get('/?page=produit&id=1'); // clé USB : 24,90 € HT
 
-  assert.match(corps, /29,88 &euro; TTC/);
-  assert.match(corps, /soit 196,00 F/);
+  assert.match(corps, /29,88 &euro;<\/span> <small>TTC<\/small>/);
+  assert.doesNotMatch(corps, /\d F\b/, 'plus de prix en francs');
   assert.doesNotMatch(corps, SANS_DECIMALES_EN_TROP);
 });
 

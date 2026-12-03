@@ -1,27 +1,42 @@
 'use strict';
-// Page « Catalogue » (extraite de server.js en T-24).
+// Page « Catalogue » (extraite de server.js en T-24, refaite en T-26) : filtres par rubrique,
+// tri, grille de cartes produits.
 const { haut, bas } = require('../lib/gabarit');
 const { envoyer } = require('../lib/reponse');
 const { lireProduits } = require('../lib/donnees');
-const { montant, ttc, francs } = require('../lib/prix');
+const { RUBRIQUES, nomRubrique, grille } = require('../lib/vitrine');
+
+function adresse(cat, tri) {
+  return '/?page=catalogue' + (cat ? '&cat=' + encodeURIComponent(cat) : '') + (tri ? '&tri=' + tri : '');
+}
+
+function lienFiltre(libelle, href, actif, nombre) {
+  return '<li><a href="' + href + '"' + (actif ? ' aria-current="true"' : '') + '>' + libelle
+    + (nombre == null ? '' : '<span>' + nombre + '</span>') + '</a></li>';
+}
 
 function afficher(req, res, q) {
-  const p = lireProduits();
+  const tous = lireProduits();
+  const p = tous.filter((x) => x.cat == q.cat || q.cat == undefined);
   if (q.tri == 'prix') {
     // B4 : les prix sont stockés en chaînes, on les compare comme des nombres
     p.sort((a, b) => Number(a.prix) - Number(b.prix));
   }
-  let h = haut('Catalogue');
-  h = h + '<FONT SIZE=2>Trier par : <A HREF="/?page=catalogue">defaut</A> | <A HREF="/?page=catalogue&tri=prix">prix</A> &nbsp;&nbsp; Categorie : <A HREF="/?page=catalogue&cat=stockage">stockage</A> | <A HREF="/?page=catalogue&cat=peripheriques">peripheriques</A> | <A HREF="/?page=catalogue&cat=reseau">reseau</A> | <A HREF="/?page=catalogue&cat=consommables">consommables</A></FONT><BR><BR>\n';
-  h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4>\n';
-  for (let i = 0; i < p.length; i++) {
-    if (p[i].cat == q.cat || q.cat == undefined) {
-      h = h + '<TR><TD WIDTH=110 ALIGN=center><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=100 HEIGHT=75 BORDER=0></A></TD>';
-      h = h + '<TD VALIGN=top><FONT SIZE=2><B><A HREF="/?page=produit&id=' + p[i].id + '">' + p[i].nom + '</A></B><BR>' + p[i].desc + '</FONT></TD>';
-      h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro;</B></FONT><BR><FONT SIZE=1>(' + montant(francs(ttc(p[i].prix))) + ' F)</FONT><BR><A HREF="/?page=ajout&id=' + p[i].id + '&qte=1"><FONT SIZE=1>Ajouter</FONT></A></TD></TR>\n';
-    }
-  }
-  h = h + '</TABLE>\n';
+  const titre = nomRubrique(q.cat) || 'Catalogue';
+  let h = haut('Catalogue', { titreVisible: false });
+  h = h + '<nav class="ariane" aria-label="Fil d\'Ariane"><a href="/">Accueil</a> › '
+    + (q.cat ? '<a href="/?page=catalogue">Catalogue</a> › <span>' + titre + '</span>' : '<span>Catalogue</span>') + '</nav>\n';
+  h = h + '<div class="avec-filtres">\n<aside class="filtres" aria-label="Filtres">'
+    + '<p class="filtres-titre">Rubriques</p><ul>'
+    + lienFiltre('Tout le catalogue', adresse(null, q.tri), q.cat == undefined, tous.length)
+    + Object.entries(RUBRIQUES).map(([cat, libelle]) =>
+      lienFiltre(libelle, adresse(cat, q.tri), q.cat === cat, tous.filter((x) => x.cat === cat).length)).join('')
+    + '</ul></aside>\n<div class="resultats">\n'
+    + '<div class="resultats-entete"><h1 class="titre-page">' + titre + ' <small>' + p.length + ' produit' + (p.length > 1 ? 's' : '') + '</small></h1>'
+    + '<p class="tri">Trier : <a href="' + adresse(q.cat, null) + '"' + (q.tri != 'prix' ? ' aria-current="true"' : '') + '>Pertinence</a>'
+    + '<a href="' + adresse(q.cat, 'prix') + '"' + (q.tri == 'prix' ? ' aria-current="true"' : '') + '>Prix croissant</a></p></div>\n'
+    + (p.length ? grille(p) : '<p class="vide">Aucun produit dans cette rubrique.</p>\n')
+    + '</div>\n</div>\n';
   h = h + bas();
   envoyer(res, h);
 }

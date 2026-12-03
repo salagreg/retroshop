@@ -25,8 +25,8 @@ test('les paramètres de l’URL sont lus comme avant (+, %XX, paramètre répé
   const encode = await serveur.get('/?page=recherche&mot=Souris%20optique');
   const catalogue = await serveur.get('/?page=catalogue&cat=reseau&tri=prix');
 
-  assert.match(espace.corps, /Resultats pour : <B>Souris optique<\/B>/);
-  assert.match(encode.corps, /Resultats pour : <B>Souris optique<\/B>/);
+  assert.match(espace.corps, /Résultats pour « <b>Souris optique<\/b> »/);
+  assert.match(encode.corps, /Résultats pour « <b>Souris optique<\/b> »/);
   assert.match(catalogue.corps, /<TITLE>MEGASHOP 2000 - Catalogue/);
 });
 
