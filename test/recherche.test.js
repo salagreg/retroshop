@@ -24,13 +24,14 @@ test('la recherche sans résultat affiche « Aucun resultat »', async (t) => {
   assert.match(reponse.corps, /Aucun resultat/);
 });
 
-test('A5 · le terme recherché est réinjecté sans échappement (XSS réfléchie)', async (t) => {
+test('A5 · le terme recherché est échappé avant d’être réaffiché', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   const reponse = await serveur.get('/?page=recherche&mot=' + encodeURIComponent('<script>alert(1)</script>'));
 
-  assert.ok(reponse.corps.includes('<B><script>alert(1)</script></B>'));
+  assert.ok(!reponse.corps.includes('<script>alert(1)</script>'));
+  assert.ok(reponse.corps.includes('<B>&lt;script&gt;alert(1)&lt;/script&gt;</B>'));
 });
 
 test('A1 · un mot contenant des caractères spéciaux est cherché tel quel, sans planter', async (t) => {
