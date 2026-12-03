@@ -86,6 +86,19 @@ function echapper(texte) {
     .replace(/'/g, '&#39;');
 }
 
+// B3 : date au format jj/mm/aaaa (getMonth() commence a 0, getYear() renvoie annee - 1900)
+function formaterDate(d) {
+  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+}
+
+// B3 : les dates deja enregistrees avec l'ancien bug (ex. 15/9/104 pour le 15/10/2004)
+// sont corrigees a l'affichage, les donnees ne sont pas modifiees
+function afficherDate(texte) {
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{3})$/.exec(String(texte));
+  if (m == null) { return texte; }
+  return formaterDate(new Date(Number(m[3]) + 1900, Number(m[2]), Number(m[1])));
+}
+
 function ttc(prix_ht) {
   return prix_ht * (1 + TVA / 100);
 }
@@ -448,7 +461,7 @@ function traiter(req, res) {
         var d = new Date();
         var cmd = {
           id: cmds.length + 1,
-          date: d.getDate() + '/' + d.getMonth() + '/' + d.getYear(),
+          date: formaterDate(d),
           nom: f.nom,
           email: f.email,
           adresse: f.adresse,
@@ -499,7 +512,7 @@ function traiter(req, res) {
       h = h + '<FONT SIZE=2>Laissez-nous un petit mot !</FONT><BR><BR>\n';
       h = h + '<FORM ACTION="/?page=livredor_ajout" METHOD=POST><FONT SIZE=2>Nom : </FONT><INPUT TYPE=text NAME=nom SIZE=20><BR><TEXTAREA NAME=message COLS=40 ROWS=4></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM><BR>\n';
       for (var i = m.length - 1; i >= 0; i--) {
-        h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD BGCOLOR=#000066><FONT SIZE=1>' + echapper(m[i].nom) + ' - ' + echapper(m[i].date) + '</FONT></TD></TR><TR><TD><FONT SIZE=2>' + echapper(m[i].message) + '</FONT></TD></TR></TABLE><BR>\n';
+        h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD BGCOLOR=#000066><FONT SIZE=1>' + echapper(m[i].nom) + ' - ' + echapper(afficherDate(m[i].date)) + '</FONT></TD></TR><TR><TD><FONT SIZE=2>' + echapper(m[i].message) + '</FONT></TD></TR></TABLE><BR>\n';
       }
       h = h + bas();
       envoyer(res, h);
@@ -511,7 +524,7 @@ function traiter(req, res) {
         var f = querystring.parse(corps);
         var m = lireLivreDor();
         var d = new Date();
-        m.push({ nom: f.nom, message: f.message, date: d.getDate() + '/' + d.getMonth() + '/' + d.getYear() });
+        m.push({ nom: f.nom, message: f.message, date: formaterDate(d) });
         fs.writeFileSync('data/livredor.json', JSON.stringify(m));
         rediriger(res, '/?page=livredor');
       });
@@ -590,7 +603,7 @@ function traiter(req, res) {
           h = h + '<FONT SIZE=3><B>Commandes</B></FONT><BR>\n';
           h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=1>N&deg;</FONT></TD><TD><FONT SIZE=1>Date</FONT></TD><TD><FONT SIZE=1>Client</FONT></TD><TD><FONT SIZE=1>Total</FONT></TD><TD><FONT SIZE=1>Statut</FONT></TD><TD>&nbsp;</TD></TR>\n';
           for (var i = 0; i < cmds.length; i++) {
-            h = h + '<TR><TD><FONT SIZE=1>' + cmds[i].id + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].date) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].nom) + ' (' + echapper(cmds[i].email) + ')</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].total) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].statut) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST onSubmit="return confirm(\'Supprimer ??\')">' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=supprimer><INPUT TYPE=hidden NAME=id VALUE=' + cmds[i].id + '><INPUT TYPE=submit VALUE="X"></FORM></TD></TR>\n';
+            h = h + '<TR><TD><FONT SIZE=1>' + cmds[i].id + '</FONT></TD><TD><FONT SIZE=1>' + echapper(afficherDate(cmds[i].date)) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].nom) + ' (' + echapper(cmds[i].email) + ')</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].total) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].statut) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST onSubmit="return confirm(\'Supprimer ??\')">' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=supprimer><INPUT TYPE=hidden NAME=id VALUE=' + cmds[i].id + '><INPUT TYPE=submit VALUE="X"></FORM></TD></TR>\n';
           }
           h = h + '</TABLE><BR>\n';
           h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
