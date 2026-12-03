@@ -35,7 +35,7 @@ test('valider enregistre la commande, décrémente le stock et vide le panier', 
   assert.equal(reponse.statut, 200);
   assert.match(reponse.corps, /Merci Jean Test !/);
   assert.match(reponse.corps, new RegExp(`commande n&deg;${nbAvant + 1} `));
-  assert.deepEqual(reponse.cookies, ['panier=; path=/', 'remise=0; path=/']);
+  assert.deepEqual(reponse.cookies, ['panier=; path=/', 'code=; path=/; Max-Age=0']);
 
   const commandes = serveur.lireDonnee('commandes.json');
   assert.equal(commandes.length, nbAvant + 1);
@@ -43,17 +43,25 @@ test('valider enregistre la commande, décrémente le stock et vide le panier', 
   assert.equal(commande.id, nbAvant + 1);
   assert.equal(commande.nom, 'Jean Test');
   assert.equal(commande.statut, 'nouvelle');
-  assert.deepEqual(commande.lignes, [{ id: '2', qte: '2', prix: 8.2524 }]); // quantité en texte, prix du catalogue
+  assert.deepEqual(commande.lignes, [{ id: '2', qte: 2, prix: 8.2524 }]); // quantité en nombre, prix du catalogue
   assert.equal(commande.total, 22.4048); // 2 × 8,2524 + 5,90 de port
   assert.equal(stockDe(serveur, 2), stockAvant - 2);
 });
 
-test('la remise du cookie est appliquée au total enregistré', async (t) => {
+test('la remise du code promo est appliquée au total enregistré', async (t) => {
   const serveur = await serveurDeTest(t);
 
-  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=1:1:0; remise=10' });
+  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=1:1:0; code=NOEL10' });
 
   assert.equal(serveur.lireDonnee('commandes.json').at(-1).total, 32.70236); // 29,7804 − 10 % + 5,90
+});
+
+test('[A3 corrigé] une remise fabriquée dans le cookie n’est pas appliquée à la commande', async (t) => {
+  const serveur = await serveurDeTest(t);
+
+  await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=1:1:0; remise=150' });
+
+  assert.equal(serveur.lireDonnee('commandes.json').at(-1).total, 35.6804); // prix plein + 5,90 de port
 });
 
 test('[A2 corrigé] la commande est enregistrée au prix du catalogue, pas à celui du cookie', async (t) => {
@@ -70,7 +78,7 @@ test('[A2 corrigé] une ligne dont le produit n’existe pas n’est pas enregis
   await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=999:1:-1000|2:1:0' });
 
   const commande = serveur.lireDonnee('commandes.json').at(-1);
-  assert.deepEqual(commande.lignes, [{ id: '2', qte: '1', prix: 8.2524 }]);
+  assert.deepEqual(commande.lignes, [{ id: '2', qte: 1, prix: 8.2524 }]);
   assert.equal(commande.total, 14.1524);
 });
 
