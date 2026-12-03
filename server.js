@@ -36,8 +36,7 @@ var PAGES = {
 };
 
 var PORT = 8080;
-var TVA = 19.6;            // taux de TVA
-var tva = 0.196;           // pareil mais en decimal (ne pas toucher)
+var TVA = 20;             // taux de TVA en % (B5 : 20 % depuis 2014, plus 19,6)
 var FRAIS_PORT = 5.9;
 var SEUIL_GRATUIT = 50;
 // A3 : codes promo autorises et leur remise en %. Le cookie ne garde que le code :
@@ -110,12 +109,41 @@ function getProduit(id) {
   return null;
 }
 
+// B5 : tous les montants sont arrondis au centime (EPSILON corrige les cas
+// comme 1.005, stocke en 1.00499999... par l'ordinateur)
+function arrondir(montant) {
+  return Math.round((montant + Number.EPSILON) * 100) / 100;
+}
+
+// B5 : affichage d'un montant a la francaise : 29.9 -> "29,90"
+function montant(nombre) {
+  return arrondir(nombre).toFixed(2).replace('.', ',');
+}
+
+// prix TTC arrondi au centime, a partir du prix HT du catalogue (stocke en texte)
 function ttc(prix_ht) {
-  return prix_ht * (1 + TVA / 100);
+  return arrondir(Number(prix_ht) * (1 + TVA / 100));
 }
 
 function francs(euros) {
-  return euros * EURO_EN_FRANCS;
+  return arrondir(euros * EURO_EN_FRANCS);
+}
+
+// B5 : un seul calcul des totaux, pour la page panier ET pour la commande
+// (il etait ecrit deux fois). Chaque etape est arrondie au centime.
+function calculerTotaux(panier, remise) {
+  var sousTotal = 0;
+  for (var i = 0; i < panier.length; i++) {
+    sousTotal = arrondir(sousTotal + panier[i].prix * panier[i].qte);
+  }
+  var montantRemise = arrondir(sousTotal * remise / 100);
+  var port = sousTotal > SEUIL_GRATUIT ? 0 : FRAIS_PORT;
+  return {
+    sousTotal: sousTotal,
+    remise: remise,
+    port: port,
+    apayer: arrondir(sousTotal - montantRemise + port)
+  };
 }
 
 function lireCookies(req) {
@@ -271,7 +299,7 @@ function traiter(req, res) {
       h = h + '<CENTER><FONT COLOR=#FFFF00 SIZE=3><B>- Nos produits vedettes -</B></FONT></CENTER><BR>\n';
       h = h + '<TABLE WIDTH=100% BORDER=0><TR>\n';
       for (var i = 0; i < 3; i++) {
-        h = h + '<TD ALIGN=center VALIGN=top WIDTH=33%><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=120 HEIGHT=90 BORDER=2></A><BR><FONT SIZE=2>' + p[i].nom + '</FONT><BR><FONT COLOR=#00FF00 SIZE=2><B>' + ttc(p[i].prix) + ' &euro; TTC</B></FONT></TD>\n';
+        h = h + '<TD ALIGN=center VALIGN=top WIDTH=33%><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=120 HEIGHT=90 BORDER=2></A><BR><FONT SIZE=2>' + p[i].nom + '</FONT><BR><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro; TTC</B></FONT></TD>\n';
       }
       h = h + '</TR></TABLE><BR>\n';
       h = h + '<CENTER><A HREF="/old/frames.html"><FONT SIZE=1>Version a frames (ancienne version du site)</FONT></A></CENTER>\n';
@@ -294,7 +322,7 @@ function traiter(req, res) {
         if (p[i].cat == q.cat || q.cat == undefined) {
           h = h + '<TR><TD WIDTH=110 ALIGN=center><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=100 HEIGHT=75 BORDER=0></A></TD>';
           h = h + '<TD VALIGN=top><FONT SIZE=2><B><A HREF="/?page=produit&id=' + p[i].id + '">' + p[i].nom + '</A></B><BR>' + p[i].desc + '</FONT></TD>';
-          h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + ttc(p[i].prix) + ' &euro;</B></FONT><BR><FONT SIZE=1>(' + francs(ttc(p[i].prix)) + ' F)</FONT><BR><A HREF="/?page=ajout&id=' + p[i].id + '&qte=1"><FONT SIZE=1>Ajouter</FONT></A></TD></TR>\n';
+          h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro;</B></FONT><BR><FONT SIZE=1>(' + montant(francs(ttc(p[i].prix))) + ' F)</FONT><BR><A HREF="/?page=ajout&id=' + p[i].id + '&qte=1"><FONT SIZE=1>Ajouter</FONT></A></TD></TR>\n';
         }
       }
       h = h + '</TABLE>\n';
@@ -310,7 +338,7 @@ function traiter(req, res) {
       } else {
         h = h + '<TABLE WIDTH=100%><TR><TD WIDTH=210 VALIGN=top><IMG SRC="/img/produits/' + p.image + '" WIDTH=200 HEIGHT=150 BORDER=3></TD>\n';
         h = h + '<TD VALIGN=top><FONT SIZE=3><B>' + p.nom + '</B></FONT><BR><BR><FONT SIZE=2>' + p.desc + '</FONT><BR><BR>\n';
-        h = h + '<FONT COLOR=#00FF00 SIZE=4><B>' + ttc(p.prix) + ' &euro; TTC</B></FONT><BR><FONT SIZE=1>soit ' + francs(ttc(p.prix)) + ' F</FONT><BR><BR>\n';
+        h = h + '<FONT COLOR=#00FF00 SIZE=4><B>' + montant(ttc(p.prix)) + ' &euro; TTC</B></FONT><BR><FONT SIZE=1>soit ' + montant(francs(ttc(p.prix))) + ' F</FONT><BR><BR>\n';
         if (p.stock != 0) {
           h = h + '<FONT COLOR=#00FF00 SIZE=2><B>EN STOCK</B> (' + p.stock + ' disponibles)</FONT><BR><BR>\n';
         } else {
@@ -361,7 +389,6 @@ function traiter(req, res) {
     } else if (page == 'panier') {
       var panier = lirePanier(req);
       var c = lireCookies(req);
-      var total = 0;
       var h = haut('Mon panier');
       if (q.code_invalide == '1') {
         h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Code promo inconnu.</B></FONT><BR><BR>\n';
@@ -373,16 +400,12 @@ function traiter(req, res) {
         for (var i = 0; i < panier.length; i++) {
           var p = getProduit(panier[i].id);   // on relit le fichier a chaque ligne
           var sous = panier[i].prix * panier[i].qte;
-          total = total + sous;
-          h = h + '<TR><TD><FONT SIZE=2>' + p.nom + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].prix + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].qte + '</FONT></TD><TD><FONT SIZE=2>' + sous + '</FONT></TD><TD><A HREF="/?page=suppr&id=' + panier[i].id + '" onClick="return confirm(\'Etes vous sur ??\')"><FONT SIZE=1>supprimer</FONT></A></TD></TR>\n';
+          h = h + '<TR><TD><FONT SIZE=2>' + p.nom + '</FONT></TD><TD><FONT SIZE=2>' + montant(panier[i].prix) + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].qte + '</FONT></TD><TD><FONT SIZE=2>' + montant(sous) + '</FONT></TD><TD><A HREF="/?page=suppr&id=' + panier[i].id + '" onClick="return confirm(\'Etes vous sur ??\')"><FONT SIZE=1>supprimer</FONT></A></TD></TR>\n';
         }
         h = h + '</TABLE><BR>\n';
         var code = codePromo(req);
-        var remise = remiseDuClient(req);
-        var port = 0;
-        if (total > SEUIL_GRATUIT) { port = 0; } else { port = FRAIS_PORT; }
-        var apayer = total - (total * remise / 100) + port;
-        h = h + '<FONT SIZE=2>Sous-total : ' + total + ' &euro;<BR>Remise : ' + remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + port + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + apayer + ' &euro;</B></FONT><BR><FONT SIZE=1>(soit ' + francs(apayer) + ' F)</FONT><BR><BR>\n';
+        var t = calculerTotaux(panier, remiseDuClient(req));
+        h = h + '<FONT SIZE=2>Sous-total : ' + montant(t.sousTotal) + ' &euro;<BR>Remise : ' + t.remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + montant(t.port) + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + montant(t.apayer) + ' &euro;</B></FONT><BR><FONT SIZE=1>(soit ' + montant(francs(t.apayer)) + ' F)</FONT><BR><BR>\n';
         h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><FONT SIZE=2>Code promo : </FONT><INPUT TYPE=text NAME=code SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
         h = h + '<A HREF="/?page=commande"><IMG SRC="/img/nav_commander.gif" WIDTH=120 HEIGHT=28 BORDER=0 ALT="Commander"></A>\n';
       }
@@ -440,9 +463,7 @@ function traiter(req, res) {
           return;
         }
 
-        var total = 0;
         for (var i = 0; i < panier.length; i++) {
-          total = total + panier[i].prix * panier[i].qte;
           for (var j = 0; j < produits.length; j++) {
             if (produits[j].id == panier[i].id) {
               produits[j].stock = produits[j].stock - panier[i].qte;
@@ -450,10 +471,7 @@ function traiter(req, res) {
           }
         }
         ecrireProduits(produits);
-        var remise = remiseDuClient(req);
-        var port = 0;
-        if (total > SEUIL_GRATUIT) { port = 0; } else { port = FRAIS_PORT; }
-        var apayer = total - (total * remise / 100) + port;
+        var apayer = calculerTotaux(panier, remiseDuClient(req)).apayer;
         var d = new Date();
         var cmd = {
           id: cmds.length + 1,
@@ -472,7 +490,7 @@ function traiter(req, res) {
         // TODO envoyer un mail de confirmation (marche pas sur le serveur de l'ecole)
         var h = haut('Commande enregistree');
         h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + echapper(f.nom) + ' !</B></FONT><BR><BR>\n';
-        h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + apayer + ' &euro;</B><BR>Envoyez votre cheque a : MEGASHOP 2000, 12 rue des Lilas, 59000 LILLE.</FONT><BR>\n';
+        h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + montant(apayer) + ' &euro;</B><BR>Envoyez votre cheque a : MEGASHOP 2000, 12 rue des Lilas, 59000 LILLE.</FONT><BR>\n';
         h = h + bas();
         envoyer(res, h, { 'Set-Cookie': ['panier=; path=/', 'code=; path=/; Max-Age=0'] });
       });
@@ -493,7 +511,7 @@ function traiter(req, res) {
             nb++;
             h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD WIDTH=110 ALIGN=center><A HREF="/?page=produit&id=' + p[i].id + '"><IMG SRC="/img/produits/' + p[i].image + '" WIDTH=100 HEIGHT=75 BORDER=0></A></TD>';
             h = h + '<TD VALIGN=top><FONT SIZE=2><B><A HREF="/?page=produit&id=' + p[i].id + '">' + p[i].nom + '</A></B><BR>' + p[i].desc + '</FONT></TD>';
-            h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + p[i].prix + ' &euro;</B></FONT></TD></TR></TABLE>\n';
+            h = h + '<TD ALIGN=center WIDTH=90><FONT COLOR=#00FF00 SIZE=2><B>' + montant(ttc(p[i].prix)) + ' &euro;</B></FONT></TD></TR></TABLE>\n';   // B5 : TTC, comme le catalogue
           }
         }
         if (nb == 0) { h = h + '<FONT SIZE=2>Aucun resultat.</FONT>\n'; }
@@ -504,7 +522,7 @@ function traiter(req, res) {
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
       var h = haut('Mentions legales');
-      h = h + '<FONT SIZE=2>MEGASHOP 2000 - SARL au capital de 7 622 euros - RCS Lille B 123 456 789.<BR>Directeur de la publication : Jean-Michel D.<BR>Hebergeur : le PC du salon.<BR>Les prix sont indiques TTC (TVA a 19,6 %). Les photos ne sont pas contractuelles.<BR>Conformement a la loi Informatique et Libertes, vous disposez d\'un droit d\'acces a vos donnees (declaration CNIL en cours).</FONT>\n';
+      h = h + '<FONT SIZE=2>MEGASHOP 2000 - SARL au capital de 7 622 euros - RCS Lille B 123 456 789.<BR>Directeur de la publication : Jean-Michel D.<BR>Hebergeur : le PC du salon.<BR>Les prix sont indiques TTC (TVA a ' + TVA + ' %). Les photos ne sont pas contractuelles.<BR>Conformement a la loi Informatique et Libertes, vous disposez d\'un droit d\'acces a vos donnees (declaration CNIL en cours).</FONT>\n';
       h = h + bas();
       envoyer(res, h);
 

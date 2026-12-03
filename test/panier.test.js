@@ -17,59 +17,59 @@ const totalAPayer = (corps) => corps.match(/TOTAL A PAYER : ([^ ]+) &euro;/)[1];
 const fraisDePort = (corps) => corps.match(/Frais de port : ([^ ]+) &euro;/)[1];
 
 describe('ajout au panier', () => {
-  test('ajoute le produit avec son prix TTC non arrondi et redirige vers le panier', async () => {
+  test('ajoute le produit avec son prix TTC arrondi et redirige vers le panier', async () => {
     const reponse = await serveur.get('/?page=ajout&id=1&qte=1');
 
     assert.equal(reponse.statut, 302);
     assert.equal(reponse.entetes.get('location'), '/?page=panier');
-    assert.equal(cookiePanier(reponse), '1:1:29.780399999999997'); // [B5] 24,90 × 1,196 non arrondi
+    assert.equal(cookiePanier(reponse), '1:1:29.88'); // [B5 corrigé] 24,90 HT × 1,20 arrondi au centime
   });
 
   test('ajoute un second produit à la suite du premier', async () => {
-    const reponse = await serveur.get('/?page=ajout&id=2&qte=3', { cookie: 'panier=1:1:29.780399999999997' });
+    const reponse = await serveur.get('/?page=ajout&id=2&qte=3', { cookie: 'panier=1:1:29.88' });
 
-    assert.equal(cookiePanier(reponse), '1:1:29.780399999999997|2:3:8.2524');
+    assert.equal(cookiePanier(reponse), '1:1:29.88|2:3:8.28');
   });
 
   test('[B1 corrigé] ajouter 1 article déjà présent en quantité 1 donne une quantité de 2', async () => {
-    const reponse = await serveur.get('/?page=ajout&id=1&qte=1', { cookie: 'panier=1:1:29.780399999999997' });
+    const reponse = await serveur.get('/?page=ajout&id=1&qte=1', { cookie: 'panier=1:1:29.88' });
 
-    assert.equal(cookiePanier(reponse), '1:2:29.780399999999997');
+    assert.equal(cookiePanier(reponse), '1:2:29.88');
   });
 
   test('[B1 corrigé] les quantités s’additionnent : 2 + 3 = 5', async () => {
-    const reponse = await serveur.get('/?page=ajout&id=2&qte=3', { cookie: 'panier=2:2:8.2524' });
+    const reponse = await serveur.get('/?page=ajout&id=2&qte=3', { cookie: 'panier=2:2:8.28' });
 
-    assert.equal(cookiePanier(reponse), '2:5:8.2524');
+    assert.equal(cookiePanier(reponse), '2:5:8.28');
   });
 
   test('[A2 corrigé] le prix du cookie est ignoré et relu dans le catalogue', async () => {
     const reponse = await serveur.get('/?page=ajout&id=1&qte=1', { cookie: 'panier=1:1:0.01' });
 
-    assert.equal(cookiePanier(reponse), '1:2:29.780399999999997');
+    assert.equal(cookiePanier(reponse), '1:2:29.88');
   });
 
   test('[B1 corrigé] une quantité ajoutée nulle, négative, décimale, en texte ou absente compte pour 1', async () => {
     for (const qte of ['0', '-3', '1.5', 'abc', '']) {
       const reponse = await serveur.get(`/?page=ajout&id=2&qte=${qte}`);
-      assert.equal(cookiePanier(reponse), '2:1:8.2524', `qte=${qte}`);
+      assert.equal(cookiePanier(reponse), '2:1:8.28', `qte=${qte}`);
     }
   });
 
   test('[B1 corrigé] une ligne du cookie avec une quantité invalide est retirée du panier', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:abc:0|3:-2:0|4:0:0|2:2:0' });
 
-    assert.match(reponse.corps, /Sous-total : 16.5048 &euro;/);
+    assert.match(reponse.corps, /Sous-total : 16,56 &euro;/);
     assert.doesNotMatch(reponse.corps, /Cle USB|Tapis de souris|Disquettes/);
   });
 });
 
 describe('suppression et affichage du panier', () => {
   test('supprimer une ligne garde les autres', async () => {
-    const reponse = await serveur.get('/?page=suppr&id=1', { cookie: 'panier=1:1:29.780399999999997|2:3:8.2524' });
+    const reponse = await serveur.get('/?page=suppr&id=1', { cookie: 'panier=1:1:29.88|2:3:8.28' });
 
     assert.equal(reponse.statut, 302);
-    assert.equal(cookiePanier(reponse), '2:3:8.2524');
+    assert.equal(cookiePanier(reponse), '2:3:8.28');
   });
 
   test('un panier vide affiche un message', async () => {
@@ -80,66 +80,67 @@ describe('suppression et affichage du panier', () => {
   });
 
   test('affiche chaque ligne, le sous-total, les frais de port et le total', async () => {
-    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=2:2:8.2524' });
+    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=2:2:8.28' });
 
     assert.match(reponse.corps, /Souris optique 3 boutons PS\/2/);
-    assert.match(reponse.corps, /Sous-total : 16.5048 &euro;/);
-    assert.equal(fraisDePort(reponse.corps), '5.9');
-    assert.equal(totalAPayer(reponse.corps), '22.4048');
+    assert.match(reponse.corps, /Sous-total : 16,56 &euro;/);
+    assert.equal(fraisDePort(reponse.corps), '5,90');
+    assert.equal(totalAPayer(reponse.corps), '22,46');
   });
 
-  test('[A2 corrigé] le total ignore le prix du cookie : 2 clés USB à « 0,01 € » coûtent 2 × 29,78 €', async () => {
+  test('[A2 corrigé] le total ignore le prix du cookie : 2 clés USB à « 0,01 € » coûtent 2 × 29,88 €', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:2:0.01' });
 
-    assert.equal(totalAPayer(reponse.corps), '59.56079999999999');
+    assert.equal(totalAPayer(reponse.corps), '59,76');
   });
 
   test('[A2 corrigé] une ligne dont le produit n’existe pas est retirée du panier', async () => {
-    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=999:1:-1000|2:1:8.2524' });
+    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=999:1:-1000|2:1:8.28' });
 
     assert.equal(reponse.statut, 200);
-    assert.match(reponse.corps, /Sous-total : 8.2524 &euro;/);
+    assert.match(reponse.corps, /Sous-total : 8,28 &euro;/);
   });
 
-  test('[B5] les montants affichés ne sont pas arrondis', async () => {
-    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:29.780399999999997' });
+  test('[B5 corrigé] les montants sont TTC à 20 %, arrondis au centime et affichés avec une virgule', async () => {
+    const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0' });
 
-    assert.match(reponse.corps, /Sous-total : 29.780399999999997 &euro;/);
-    assert.equal(totalAPayer(reponse.corps), '35.6804'); // 4 décimales au lieu de 2
+    assert.match(reponse.corps, /Sous-total : 29,88 &euro;/); // 24,90 HT × 1,20
+    assert.equal(totalAPayer(reponse.corps), '35,78');
+    assert.match(reponse.corps, /\(soit 234,70 F\)/);
   });
 });
 
 // Depuis A2, les prix viennent du catalogue : les paniers ci-dessous utilisent de vrais produits.
-// Prix TTC : clé USB (1) 29,78 € · souris (2) 8,25 € · CD-R (5) 21,41 €.
+// Prix TTC : clé USB (1) 29,88 € · souris (2) 8,28 € · CD-R (5) 21,48 €.
 // Le cas « exactement 50 € » n'est atteignable avec aucun produit du catalogue : il sera
 // testé directement sur la fonction de calcul quand elle sera extraite (T-12).
 describe('frais de port', () => {
   test('5,90 € de port en dessous du seuil', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0' });
 
-    assert.equal(fraisDePort(reponse.corps), '5.9');
-    assert.equal(totalAPayer(reponse.corps), '35.6804');
+    assert.equal(fraisDePort(reponse.corps), '5,90');
+    assert.equal(totalAPayer(reponse.corps), '35,78');
   });
 
   test('port gratuit au-dessus de 50 €', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:2:0' });
 
-    assert.equal(fraisDePort(reponse.corps), '0');
+    assert.equal(fraisDePort(reponse.corps), '0,00');
   });
 
-  test('[B11] le bandeau promet la livraison gratuite dès 40 €, mais 46,29 € de panier paient le port', async () => {
+  test('[B11] le bandeau promet la livraison gratuite dès 40 €, mais 46,44 € de panier paient le port', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0|2:2:0' });
 
     assert.match(reponse.corps, /Livraison GRATUITE des 40 euros/);
-    assert.match(reponse.corps, /Sous-total : 46.285199999999996 &euro;/);
-    assert.equal(fraisDePort(reponse.corps), '5.9');
+    assert.match(reponse.corps, /Sous-total : 46,44 &euro;/);
+    assert.equal(fraisDePort(reponse.corps), '5,90');
   });
 
-  test('le seuil est calculé avant la remise : 51,19 € − 10 % = 46,07 € sans frais de port', async () => {
+  test('le seuil est calculé avant la remise : 51,36 € − 10 % = 46,22 € sans frais de port', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0|5:1:0; code=NOEL10' });
 
-    assert.equal(fraisDePort(reponse.corps), '0');
-    assert.equal(totalAPayer(reponse.corps), '46.069919999999996');
+    assert.equal(fraisDePort(reponse.corps), '0,00');
+    assert.equal(totalAPayer(reponse.corps), '46,22');
   });
 });
 
@@ -190,7 +191,7 @@ describe('codes promo', () => {
       const reponse = await serveur.get('/?page=panier', { cookie: `panier=1:1:0; ${cookie}` });
 
       assert.equal(remiseAffichee(reponse.corps), '0', cookie);
-      assert.equal(totalAPayer(reponse.corps), '35.6804', cookie);
+      assert.equal(totalAPayer(reponse.corps), '35,78', cookie);
     }
   });
 });
