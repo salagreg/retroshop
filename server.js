@@ -30,11 +30,9 @@ var catalogue = require('./pages/catalogue');
 var produit = require('./pages/produit');
 var recherche = require('./pages/recherche');
 var prix = require('./lib/prix');
-var arrondir = prix.arrondir;
 var montant = prix.montant;
 var ttc = prix.ttc;
 var francs = prix.francs;
-var TVA = prix.TVA;
 
 // T-24 : pages deja sorties de ce fichier (pages/), appelees avec (req, res, q).
 // Les autres pages sont encore dans la chaine de if de traiter().
@@ -50,8 +48,8 @@ var PAGES = {
 };
 
 var PORT = 8080;
-var FRAIS_PORT = 5.9;
-var SEUIL_GRATUIT = 50;
+// Frais de port, seuil et calcul des totaux : lib/prix.js (T-12)
+var calculerTotaux = prix.calculerTotaux;
 // A3 : codes promo autorises et leur remise en %. Le cookie ne garde que le code :
 // la remise est toujours retrouvee ici, et un seul code s'applique a la fois.
 var CODES_PROMO = { 'NOEL10': 10, 'BIENVENUE5': 5 };
@@ -70,6 +68,16 @@ function ecrireProduits(p) {
 function lireCommandes() {
   var contenu = fs.readFileSync('data/commandes.json', 'utf8');
   return JSON.parse(contenu);
+}
+
+// B7 : numero d'une nouvelle commande = plus grand numero existant + 1.
+// (nombre de commandes + 1 redonnait un numero existant apres une suppression)
+function prochainNumero(cmds) {
+  var max = 0;
+  for (var i = 0; i < cmds.length; i++) {
+    if (Number(cmds[i].id) > max) { max = Number(cmds[i].id); }
+  }
+  return max + 1;
 }
 
 function ecrireCommandes(c) {
@@ -109,22 +117,6 @@ function formulaireAdmin() {
   return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
 }
 
-// B5 : un seul calcul des totaux, pour la page panier ET pour la commande
-// (il etait ecrit deux fois). Chaque etape est arrondie au centime.
-function calculerTotaux(panier, remise) {
-  var sousTotal = 0;
-  for (var i = 0; i < panier.length; i++) {
-    sousTotal = arrondir(sousTotal + panier[i].prix * panier[i].qte);
-  }
-  var montantRemise = arrondir(sousTotal * remise / 100);
-  var port = sousTotal > SEUIL_GRATUIT ? 0 : FRAIS_PORT;
-  return {
-    sousTotal: sousTotal,
-    remise: remise,
-    port: port,
-    apayer: arrondir(sousTotal - montantRemise + port)
-  };
-}
 
 function lireCookies(req) {
   var c = {};
@@ -394,7 +386,7 @@ function traiter(req, res) {
         var apayer = calculerTotaux(panier, remiseDuClient(req)).apayer;
         var d = new Date();
         var cmd = {
-          id: cmds.length + 1,
+          id: prochainNumero(cmds),
           date: formaterDate(d),
           nom: f.nom,
           email: f.email,
@@ -419,7 +411,7 @@ function traiter(req, res) {
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
       var h = haut('Mentions legales');
-      h = h + '<FONT SIZE=2>MEGASHOP 2000 - SARL au capital de 7 622 euros - RCS Lille B 123 456 789.<BR>Directeur de la publication : Jean-Michel D.<BR>Hebergeur : le PC du salon.<BR>Les prix sont indiques TTC (TVA a ' + TVA + ' %). Les photos ne sont pas contractuelles.<BR>Conformement a la loi Informatique et Libertes, vous disposez d\'un droit d\'acces a vos donnees (declaration CNIL en cours).</FONT>\n';
+      h = h + '<FONT SIZE=2>MEGASHOP 2000 - SARL au capital de 7 622 euros - RCS Lille B 123 456 789.<BR>Directeur de la publication : Jean-Michel D.<BR>Hebergeur : le PC du salon.<BR>Les prix sont indiques TTC (TVA a ' + prix.TVA + ' %). Les photos ne sont pas contractuelles.<BR>Conformement a la loi Informatique et Libertes, vous disposez d\'un droit d\'acces a vos donnees (declaration CNIL en cours).</FONT>\n';
       h = h + bas();
       envoyer(res, h);
 
