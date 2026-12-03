@@ -38,10 +38,14 @@ async function lireReponse(reponse) {
   };
 }
 
-async function demarrerServeur() {
+/**
+ * Lance le serveur sur une copie du dépôt. `options.depuis` : dossier d'où la commande
+ * est lancée (par défaut, le dossier de la copie, comme le demandait le README d'origine).
+ */
+async function demarrerServeur(options = {}) {
   const dossier = copierDepot();
-  const processus = spawn(process.execPath, ['-r', PRECHARGEMENT, 'server.js'], {
-    cwd: dossier,
+  const processus = spawn(process.execPath, ['-r', PRECHARGEMENT, path.join(dossier, 'server.js')], {
+    cwd: options.depuis || dossier,
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   let journal = '';
