@@ -1,5 +1,5 @@
 'use strict';
-// T-04 · Caractérisation de l'administration (comportement actuel, failles comprises).
+// T-04 · Caractérisation de l'administration, mise à jour en T-16 (A6 : connexion et actions en POST).
 // Le mot de passe est celui du code d'origine : il n'est volontairement pas changé (décision d'équipe, A6).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,66 +7,133 @@ const { demarrerServeur } = require('./aide/serveur');
 
 const PASS = 'admin123';
 
-test('sans mot de passe, ou avec un mauvais, seul le formulaire est affiché', async (t) => {
+/** Se connecte en POST et renvoie le cookie de session et le jeton anti-CSRF de la page. */
+async function connecter(serveur) {
+  const connexion = await serveur.post('/?page=admin', { pass: PASS });
+  const cookie = connexion.cookies[0].split(';')[0];
+  const page = await serveur.get('/?page=admin', { cookie });
+  const csrf = page.corps.match(/NAME=csrf VALUE=([0-9a-f]+)/)[1];
+  return { connexion, cookie, csrf, page };
+}
+
+test('sans session, seul le formulaire est affiché, même avec le mot de passe dans l’URL', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  for (const chemin of ['/?page=admin', '/?page=admin&pass=faux']) {
+  for (const chemin of ['/?page=admin', '/?page=admin&pass=faux', '/?page=admin&pass=' + PASS]) {
     const reponse = await serveur.get(chemin);
     assert.match(reponse.corps, /Mot de passe/, chemin);
     assert.doesNotMatch(reponse.corps, /Commandes/, chemin);
   }
 });
 
-test('A6 · le mot de passe est demandé par un formulaire GET (il finit dans l’URL)', async (t) => {
+test('A6 · le mot de passe est envoyé en POST dans un champ masqué', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   const reponse = await serveur.get('/?page=admin');
 
-  assert.match(reponse.corps, /<FORM ACTION="\/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=admin>/);
+  assert.match(reponse.corps, /<FORM ACTION="\/\?page=admin" METHOD=POST>.*<INPUT TYPE=password NAME=pass/);
+  assert.doesNotMatch(reponse.corps, /METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=admin>/);
 });
 
-test('avec le bon mot de passe, les commandes et le stock sont listés', async (t) => {
+test('A6 · un mauvais mot de passe est refusé, sans session', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  const reponse = await serveur.get('/?page=admin&pass=' + PASS);
+  const reponse = await serveur.post('/?page=admin', { pass: 'faux' });
 
-  assert.match(reponse.corps, /Commandes/);
-  assert.match(reponse.corps, /Stock/);
-  for (const c of serveur.lireDonnee('commandes.json')) assert.ok(reponse.corps.includes(c.email), c.email);
+  assert.match(reponse.corps, /Mot de passe incorrect/);
+  assert.deepEqual(reponse.cookies, []);
 });
 
-test('A6 · un simple lien GET supprime une commande', async (t) => {
+test('avec le bon mot de passe, une session est ouverte et les commandes et le stock sont listés', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  const { connexion, page } = await connecter(serveur);
+
+  assert.equal(connexion.statut, 302);
+  assert.match(connexion.cookies[0], /^admin=[0-9a-f]{64}; path=\/; HttpOnly; SameSite=Strict$/);
+  assert.match(page.corps, /Commandes/);
+  assert.match(page.corps, /Stock/);
+  assert.ok(!page.corps.includes(PASS), 'le mot de passe n’apparaît plus dans la page');
+  for (const c of serveur.lireDonnee('commandes.json')) assert.ok(page.corps.includes(c.email), c.email);
+});
+
+test('A6 · un lien GET ne supprime plus de commande', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
   const avant = serveur.lireDonnee('commandes.json');
+  const { cookie } = await connecter(serveur);
 
-  await serveur.get(`/?page=admin&pass=${PASS}&action=supprimer&id=${avant[0].id}`);
+  await serveur.get(`/?page=admin&pass=${PASS}&action=supprimer&id=${avant[0].id}`, { cookie });
+
+  assert.deepEqual(serveur.lireDonnee('commandes.json'), avant);
+});
+
+test('A6 · la suppression se fait en POST avec le jeton de la session', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const avant = serveur.lireDonnee('commandes.json');
+  const { cookie, csrf } = await connecter(serveur);
+
+  const reponse = await serveur.post('/?page=admin', { csrf, action: 'supprimer', id: avant[0].id }, { cookie });
 
   const apres = serveur.lireDonnee('commandes.json');
+  assert.equal(reponse.statut, 302);
   assert.equal(apres.length, avant.length - 1);
   assert.ok(!apres.some((c) => c.id === avant[0].id));
 });
 
-test('A6 · un simple lien GET modifie le stock (et accepte du texte, cf. B2)', async (t) => {
+test('A6 · une action POST sans session ou sans le bon jeton est refusée (CSRF)', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
+  const avant = serveur.lireDonnee('commandes.json');
+  const { cookie } = await connecter(serveur);
 
-  await serveur.get(`/?page=admin&pass=${PASS}&action=stock&id=1&val=abc`);
+  const sansSession = await serveur.post('/?page=admin', { action: 'supprimer', id: avant[0].id });
+  const sansJeton = await serveur.post('/?page=admin', { action: 'supprimer', id: avant[0].id }, { cookie });
+  const mauvaisJeton = await serveur.post('/?page=admin', { csrf: 'abc', action: 'supprimer', id: avant[0].id }, { cookie });
 
+  for (const r of [sansSession, sansJeton, mauvaisJeton]) assert.equal(r.statut, 403);
+  assert.deepEqual(serveur.lireDonnee('commandes.json'), avant);
+});
+
+test('A6 · le stock se modifie en POST (et accepte encore du texte, cf. B2)', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const { cookie, csrf } = await connecter(serveur);
+  const stockAvant = serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock;
+
+  await serveur.get(`/?page=admin&pass=${PASS}&action=stock&id=1&val=99`, { cookie });
+  assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, stockAvant, 'GET sans effet');
+
+  await serveur.post('/?page=admin', { csrf, action: 'stock', id: 1, val: 'abc' }, { cookie });
   assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, 'abc');
+});
+
+test('A6 · la déconnexion ferme la session', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const { cookie, csrf } = await connecter(serveur);
+
+  const reponse = await serveur.post('/?page=admin', { csrf, action: 'deconnexion' }, { cookie });
+  const ensuite = await serveur.get('/?page=admin', { cookie });
+
+  assert.equal(reponse.statut, 302);
+  assert.match(ensuite.corps, /Mot de passe/);
+  assert.doesNotMatch(ensuite.corps, /Commandes/);
 });
 
 test("A4 · le nom et l'email des commandes sont échappés dans l'admin", async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  const reponse = await serveur.get('/?page=admin&pass=' + PASS);
+  const { page } = await connecter(serveur);
 
-  assert.ok(!reponse.corps.includes('<b>DUPONT</b>'));
-  assert.ok(reponse.corps.includes('&lt;b&gt;DUPONT&lt;/b&gt; Christophe'));
+  assert.ok(!page.corps.includes('<b>DUPONT</b>'));
+  assert.ok(page.corps.includes('&lt;b&gt;DUPONT&lt;/b&gt; Christophe'));
 });
 
 test("A4 · le nom saisi à la commande est échappé sur la page de confirmation", async (t) => {

@@ -7,6 +7,7 @@ var http = require('http');
 var fs = require('fs');
 var url = require('url');
 var querystring = require('querystring');
+var crypto = require('crypto');
 
 var PORT = 8080;
 var TVA = 19.6;            // taux de TVA
@@ -47,6 +48,22 @@ function ecrireCommandes(c) {
 function lireLivreDor() {
   var contenu = fs.readFileSync('data/livredor.json', 'utf8');
   return JSON.parse(contenu);
+}
+
+// A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
+// jeton de session (cookie) -> jeton anti-CSRF (champ cache des formulaires)
+var sessions_admin = Object.create(null);
+
+function sessionAdmin(req) {
+  var c = lireCookies(req);
+  if (c.admin && sessions_admin[c.admin]) {
+    return { jeton: c.admin, csrf: sessions_admin[c.admin] };
+  }
+  return null;
+}
+
+function formulaireAdmin() {
+  return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
 }
 
 function getProduit(id) {
@@ -511,41 +528,77 @@ function traiter(req, res) {
       envoyer(res, h);
 
     // ======================= ADMIN ===========================
+    // A6 : le mot de passe est envoye en POST (plus dans l'URL), la connexion
+    // ouvre une session (cookie HttpOnly, SameSite=Strict) et chaque action
+    // se fait en POST avec le jeton anti-CSRF de la session.
     } else if (page == 'admin') {
-      var h = haut('Administration');
-      if (q.pass != ADMIN_PASS) {
-        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=admin><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=text NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
+      var session = sessionAdmin(req);
+      if (req.method == 'POST') {
+        var corps = '';
+        req.on('data', function (d) { corps = corps + d; });
+        req.on('end', function () {
+          var f = querystring.parse(corps);
+          if (f.pass != null) {
+            if (f.pass == ADMIN_PASS) {
+              var jeton = crypto.randomBytes(32).toString('hex');
+              sessions_admin[jeton] = crypto.randomBytes(32).toString('hex');
+              rediriger(res, '/?page=admin', 'admin=' + jeton + '; path=/; HttpOnly; SameSite=Strict');
+            } else {
+              envoyer(res, haut('Administration') + '<FONT SIZE=2 COLOR=#FF0000>Mot de passe incorrect.</FONT><BR><BR>\n' + formulaireAdmin() + bas());
+            }
+            return;
+          }
+          if (session == null || f.csrf != session.csrf) {
+            res.writeHead(403, { 'Content-Type': 'text/plain' });
+            res.end('Interdit');
+            return;
+          }
+          if (f.action == 'deconnexion') {
+            delete sessions_admin[session.jeton];
+            rediriger(res, '/?page=admin', 'admin=; path=/; HttpOnly; SameSite=Strict; Max-Age=0');
+            return;
+          }
+          if (f.action == 'supprimer') {
+            var cmds = lireCommandes();
+            for (var i = 0; i < cmds.length; i++) {
+              if (cmds[i].id == f.id) { cmds.splice(i, 1); }
+            }
+            ecrireCommandes(cmds);
+          }
+          if (f.action == 'stock') {
+            var produits = lireProduits();
+            for (var i = 0; i < produits.length; i++) {
+              if (produits[i].id == f.id) { produits[i].stock = f.val; }
+            }
+            ecrireProduits(produits);
+          }
+          rediriger(res, '/?page=admin');
+        });
       } else {
-        var cmds = lireCommandes();
-        var produits = lireProduits();
-        if (q.action == 'supprimer') {
+        var h = haut('Administration');
+        if (session == null) {
+          h = h + formulaireAdmin();
+        } else {
+          var cmds = lireCommandes();
+          var produits = lireProduits();
+          var csrf = '<INPUT TYPE=hidden NAME=csrf VALUE=' + session.csrf + '>';
+          h = h + '<FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=deconnexion><INPUT TYPE=submit VALUE="Deconnexion"></FORM><BR>\n';
+          h = h + '<FONT SIZE=3><B>Commandes</B></FONT><BR>\n';
+          h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=1>N&deg;</FONT></TD><TD><FONT SIZE=1>Date</FONT></TD><TD><FONT SIZE=1>Client</FONT></TD><TD><FONT SIZE=1>Total</FONT></TD><TD><FONT SIZE=1>Statut</FONT></TD><TD>&nbsp;</TD></TR>\n';
           for (var i = 0; i < cmds.length; i++) {
-            if (cmds[i].id == q.id) { cmds.splice(i, 1); }
+            h = h + '<TR><TD><FONT SIZE=1>' + cmds[i].id + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].date) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].nom) + ' (' + echapper(cmds[i].email) + ')</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].total) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].statut) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST onSubmit="return confirm(\'Supprimer ??\')">' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=supprimer><INPUT TYPE=hidden NAME=id VALUE=' + cmds[i].id + '><INPUT TYPE=submit VALUE="X"></FORM></TD></TR>\n';
           }
-          ecrireCommandes(cmds);
-        }
-        if (q.action == 'stock') {
+          h = h + '</TABLE><BR>\n';
+          h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
+          h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
           for (var i = 0; i < produits.length; i++) {
-            if (produits[i].id == q.id) { produits[i].stock = q.val; }
+            h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
           }
-          ecrireProduits(produits);
+          h = h + '</TABLE>\n';
         }
-        h = h + '<FONT SIZE=3><B>Commandes</B></FONT><BR>\n';
-        h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=1>N&deg;</FONT></TD><TD><FONT SIZE=1>Date</FONT></TD><TD><FONT SIZE=1>Client</FONT></TD><TD><FONT SIZE=1>Total</FONT></TD><TD><FONT SIZE=1>Statut</FONT></TD><TD>&nbsp;</TD></TR>\n';
-        for (var i = 0; i < cmds.length; i++) {
-          h = h + '<TR><TD><FONT SIZE=1>' + cmds[i].id + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].date) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].nom) + ' (' + echapper(cmds[i].email) + ')</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].total) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].statut) + '</FONT></TD><TD><A HREF="/?page=admin&pass=' + q.pass + '&action=supprimer&id=' + cmds[i].id + '" onClick="return confirm(\'Supprimer ??\')"><FONT SIZE=1>X</FONT></A></TD></TR>\n';
-        }
-        h = h + '</TABLE><BR>\n';
-        h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
-        h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
-        for (var i = 0; i < produits.length; i++) {
-          h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + produits[i].stock + '</FONT></TD><TD><FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=admin><INPUT TYPE=hidden NAME=pass VALUE=' + q.pass + '><INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
-        }
-        h = h + '</TABLE>\n';
+        h = h + bas();
+        envoyer(res, h);
       }
-      h = h + bas();
-      envoyer(res, h);
-
     // ======================== 404 ============================
     } else {
       var h = haut('Erreur');
