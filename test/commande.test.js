@@ -43,7 +43,7 @@ test('valider enregistre la commande, décrémente le stock et vide le panier', 
   assert.equal(commande.id, nbAvant + 1);
   assert.equal(commande.nom, 'Jean Test');
   assert.equal(commande.statut, 'nouvelle');
-  assert.deepEqual(commande.lignes, [{ id: '2', qte: '2', prix: 8.2524 }]); // quantité en texte, prix du catalogue
+  assert.deepEqual(commande.lignes, [{ id: '2', qte: 2, prix: 8.2524 }]); // quantité en nombre, prix du catalogue
   assert.equal(commande.total, 22.4048); // 2 × 8,2524 + 5,90 de port
   assert.equal(stockDe(serveur, 2), stockAvant - 2);
 });
@@ -78,7 +78,7 @@ test('[A2 corrigé] une ligne dont le produit n’existe pas n’est pas enregis
   await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=999:1:-1000|2:1:0' });
 
   const commande = serveur.lireDonnee('commandes.json').at(-1);
-  assert.deepEqual(commande.lignes, [{ id: '2', qte: '1', prix: 8.2524 }]);
+  assert.deepEqual(commande.lignes, [{ id: '2', qte: 1, prix: 8.2524 }]);
   assert.equal(commande.total, 14.1524);
 });
 

@@ -167,7 +167,8 @@ function remiseDuClient(req) {
 
 // le panier est stocke dans un cookie : id:qte:prix|id:qte:prix
 // Le prix du cookie est ignore (le client peut le modifier) : il est toujours
-// relu dans le catalogue. Une ligne dont le produit n'existe pas est retiree.
+// relu dans le catalogue. Une ligne dont le produit n'existe pas, ou dont la
+// quantite n'est pas un entier >= 1, est retiree.
 function lirePanier(req) {
   var c = lireCookies(req);
   var panier = [];
@@ -176,8 +177,9 @@ function lirePanier(req) {
     for (var i = 0; i < lignes.length; i++) {
       var l = lignes[i].split(':');
       var produit = getProduit(l[0]);
-      if (produit != null) {
-        panier.push({ id: l[0], qte: l[1], prix: ttc(produit.prix) });
+      var qte = quantite(l[1]);
+      if (produit != null && qte > 0) {
+        panier.push({ id: l[0], qte: qte, prix: ttc(produit.prix) });
       }
     }
   }
@@ -402,14 +404,15 @@ function traiter(req, res) {
         return;
       }
       var trouve = 0;
+      var ajoutee = quantite(q.qte) || 1;   // B1 : quantite invalide ou absente -> 1
       for (var i = 0; i < panier.length; i++) {
         if (panier[i].id == q.id) {
-          panier[i].qte = panier[i].qte + q.qte;
+          panier[i].qte = panier[i].qte + ajoutee;
           trouve = 1;
         }
       }
       if (trouve == 0) {
-        panier.push({ id: q.id, qte: q.qte, prix: ttc(p.prix) });
+        panier.push({ id: q.id, qte: ajoutee, prix: ttc(p.prix) });
       }
       console.log('DEBUG panier = ' + JSON.stringify(panier));
       rediriger(res, '/?page=panier', panierEnCookie(panier));
