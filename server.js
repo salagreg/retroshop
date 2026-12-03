@@ -247,8 +247,6 @@ function traiter(req, res) {
   var pathname = u.pathname;
   var q = u.query;
 
-  nb_visites++;
-  fs.writeFileSync('data/compteur.txt', '' + nb_visites);
   console.log(new Date() + ' ' + req.method + ' ' + req.url);
   // console.log('DEBUG cookies = ' + req.headers.cookie);
 
@@ -277,6 +275,13 @@ function traiter(req, res) {
   }
 
   var page = q.page || 'accueil';
+
+  // B6 : +1 par page vue, pas pour les fichiers (css, images...), les envois de
+  // formulaires ni les liens qui ne font que rediriger
+  if ((pathname == '/' || pathname == '/index.html') && req.method == 'GET' && page != 'ajout' && page != 'suppr' && page != 'code') {
+    nb_visites++;
+    fs.writeFileSync('data/compteur.txt', '' + nb_visites);
+  }
 
   // ======================= ACCUEIL =========================
   if (pathname == '/' || pathname == '/index.html') {
