@@ -11,6 +11,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-04 | Claude Code, Opus 5.5, effort bas | Tests de caractérisation des pages, recherche, livre d'or, admin, 404, compteur et contact (comportement actuel, bugs compris) | _à compléter après relecture_ : 26 tests ajoutés, tous verts sur le code d'origine, chacun marqué de l'identifiant de l'audit ; l'hypothèse B9 est confirmée par un test | ? → ? min | 483e6f2…49e54f5 |
 | T-13 | Claude Code, Opus 5.5, effort bas | A1 : plus de plantage sur une URL piégée | _à compléter après relecture_ : recherche littérale, produit inconnu géré à l'ajout et dans le panier, filet d'erreurs (page 500) ; 1er test de recherche écrit par l'IA faux (« ( » trouve bien un produit), corrigé avant commit ; le test de l'outil (T-02) provoque son plantage autrement | ? → ? min | 79e6a93 |
 | T-14 | Claude Code, Opus 5.5, effort bas | A4 : échapper toute donnée utilisateur (livre d'or, admin) | _à compléter après relecture_ : fonction echapper() appliquée à l'affichage seulement (stockage inchangé) ; étendue au nom de la page de confirmation de commande, même faille | ? → ? min | ce9fd81 |
+| T-15 | Claude Code, Opus 5.5, effort bas | A5 : échapper le terme recherché | _à compléter après relecture_ : une ligne, réutilise echapper() de T-14 | ? → ? min | b1e0e73 |
 
 ## Choix des outils
 
