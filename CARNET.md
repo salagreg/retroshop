@@ -16,6 +16,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-15 | Claude Code, Opus 5.5, effort bas | A5 : échapper le terme recherché | _à compléter après relecture_ : une ligne, réutilise echapper() de T-14 | ? → ? min | b1e0e73 |
 | T-16 | Claude Code, Opus 5.5, effort bas | A6 : actions admin en POST, mot de passe hors de l'URL | _à compléter après relecture_ : session en mémoire + jeton anti-CSRF, crypto natif ; 1re version avec une erreur d'échappement (\n cassé par le script Python de l'IA), détectée par une vérification de syntaxe avant les tests ; mot de passe inchangé (décision d'équipe) | ? → ? min | 7dfea8f |
 | T-17 | Claude Code, Opus 5.5, effort bas | B3 : dates jj/mm/aaaa (commande, livre d'or, JS) | _à compléter après relecture_ : anciennes dates corrigées à l'affichage plutôt que de réécrire data/ ; rouge vérifié (4 échecs) en retirant la correction | ? → ? min | 59cc0ba |
+| T-18 | Claude Code, Opus 5.5, effort bas | B4 : tri numérique par prix | _à compléter après relecture_ : correction d'une ligne ; type des prix dans data/ laissé à T-23 ; rouge vérifié | ? → ? min | 5b5fed7 |
 
 ## Choix des outils
 

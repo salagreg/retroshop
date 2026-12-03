@@ -17,7 +17,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter (caractérisé) | T-08 | `panier.test.js` [B1] | |
 | B2 | Majeure | Commande sans validation serveur, stock négatif ou texte | à traiter (caractérisé) | T-09 | `panier.test.js`, `commande.test.js` [B2] | |
 | B3 | Majeure | Dates fausses (mois −1, année 126) | corrigé | T-17 | `test/dates.test.js`, `test/livredor.test.js`, `test/commande.test.js` [B3] | 59cc0ba |
-| B4 | Majeure | Tri par prix alphabétique | à traiter | | | |
+| B4 | Majeure | Tri par prix alphabétique | corrigé | T-18 | `test/pages.test.js` | 5b5fed7 |
 | B5 | Majeure | Prix HT/TTC incohérents, non arrondis, TVA 19,6 % | à traiter (caractérisé : arrondis) | T-10 | `panier.test.js` [B5] | |
 | B6 | Majeure | Compteur +1 par fichier (+28 par visite) | à traiter | | | |
 | B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (**hypothèse confirmée** en T-03 : ids 2, 3, 3) | T-11 | `commande.test.js` [B7] | |

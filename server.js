@@ -300,10 +300,9 @@ function traiter(req, res) {
     } else if (page == 'catalogue') {
       var p = lireProduits();
       if (q.tri == 'prix') {
+        // B4 : les prix sont stockes en chaines, on les compare comme des nombres
         p.sort(function (a, b) {
-          if (a.prix > b.prix) { return 1; }
-          if (a.prix < b.prix) { return -1; }
-          return 0;
+          return Number(a.prix) - Number(b.prix);
         });
       }
       var h = haut('Catalogue');
