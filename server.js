@@ -81,6 +81,8 @@ function lireCookies(req) {
 }
 
 // le panier est stocke dans un cookie : id:qte:prix|id:qte:prix
+// Le prix du cookie est ignore (le client peut le modifier) : il est toujours
+// relu dans le catalogue. Une ligne dont le produit n'existe pas est retiree.
 function lirePanier(req) {
   var c = lireCookies(req);
   var panier = [];
@@ -88,7 +90,10 @@ function lirePanier(req) {
     var lignes = c.panier.split('|');
     for (var i = 0; i < lignes.length; i++) {
       var l = lignes[i].split(':');
-      panier.push({ id: l[0], qte: l[1], prix: l[2] });
+      var produit = getProduit(l[0]);
+      if (produit != null) {
+        panier.push({ id: l[0], qte: l[1], prix: ttc(produit.prix) });
+      }
     }
   }
   return panier;
