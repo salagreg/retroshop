@@ -165,6 +165,13 @@ function remiseDuClient(req) {
   return code == '' ? 0 : CODES_PROMO[code];
 }
 
+// B1 : quantite sous forme de nombre entier >= 1, ou 0 si le texte n'en est pas un
+// (les quantites arrivaient en texte : "1" + "1" donnait "11")
+function quantite(texte) {
+  var n = Number(texte);
+  return Number.isInteger(n) && n >= 1 ? n : 0;
+}
+
 // le panier est stocke dans un cookie : id:qte:prix|id:qte:prix
 // Le prix du cookie est ignore (le client peut le modifier) : il est toujours
 // relu dans le catalogue. Une ligne dont le produit n'existe pas, ou dont la
