@@ -33,7 +33,7 @@ Ne jamais sauter une étape : pas de correction sans test de caractérisation su
 - Node.js ≥ 22 (développé avec Node 26), **sans framework**. Serveur : `server.js` (module `http` natif).
 - Structure (découpage de `server.js` en cours, T-24) :
   - `server.js` : démarrage, routage et pages pas encore extraites (accueil, catalogue, produit, panier, commande, admin, recherche) ;
-  - `lib/` : briques communes (`gabarit`, `reponse`, `erreurs`, `html`, `formulaire`, `statique`, `compteur`, `donnees`) ;
+  - `lib/` : briques communes (`gabarit`, `reponse`, `erreurs`, `html`, `formulaire`, `statique`, `compteur`, `donnees`, `prix`) ;
   - `pages/` : une page par fichier, exportant des fonctions `(req, res, q)` déclarées dans la table `PAGES` de `server.js`.
 - Données : fichiers JSON dans `data/` (produits, commandes, livre d'or, compteur).
 - Tests : **`node:test` + `node:assert`** (natifs, zéro dépendance), dans `test/`, fichiers `*.test.js`.

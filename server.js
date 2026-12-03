@@ -36,14 +36,16 @@ var PAGES = {
 };
 
 var PORT = 8080;
-var TVA = 20;             // taux de TVA en % (B5 : 20 % depuis 2014, plus 19,6)
-var FRAIS_PORT = 5.9;
-var SEUIL_GRATUIT = 50;
+// TVA, frais de port, arrondis et calcul des totaux : lib/prix.js (T-12)
+var prix = require('./lib/prix');
+var montant = prix.montant;
+var ttc = prix.ttc;
+var francs = prix.francs;
+var calculerTotaux = prix.calculerTotaux;
 // A3 : codes promo autorises et leur remise en %. Le cookie ne garde que le code :
 // la remise est toujours retrouvee ici, et un seul code s'applique a la fois.
 var CODES_PROMO = { 'NOEL10': 10, 'BIENVENUE5': 5 };
 var ADMIN_PASS = "admin123";
-var EURO_EN_FRANCS = 6.55957;
 
 // ----------------------------------------------------------
 //  FONCTIONS (on les a mises en haut c'est plus facile)
@@ -92,42 +94,6 @@ function getProduit(id) {
   return null;
 }
 
-// B5 : tous les montants sont arrondis au centime (EPSILON corrige les cas
-// comme 1.005, stocke en 1.00499999... par l'ordinateur)
-function arrondir(montant) {
-  return Math.round((montant + Number.EPSILON) * 100) / 100;
-}
-
-// B5 : affichage d'un montant a la francaise : 29.9 -> "29,90"
-function montant(nombre) {
-  return arrondir(nombre).toFixed(2).replace('.', ',');
-}
-
-// prix TTC arrondi au centime, a partir du prix HT du catalogue (stocke en texte)
-function ttc(prix_ht) {
-  return arrondir(Number(prix_ht) * (1 + TVA / 100));
-}
-
-function francs(euros) {
-  return arrondir(euros * EURO_EN_FRANCS);
-}
-
-// B5 : un seul calcul des totaux, pour la page panier ET pour la commande
-// (il etait ecrit deux fois). Chaque etape est arrondie au centime.
-function calculerTotaux(panier, remise) {
-  var sousTotal = 0;
-  for (var i = 0; i < panier.length; i++) {
-    sousTotal = arrondir(sousTotal + panier[i].prix * panier[i].qte);
-  }
-  var montantRemise = arrondir(sousTotal * remise / 100);
-  var port = sousTotal > SEUIL_GRATUIT ? 0 : FRAIS_PORT;
-  return {
-    sousTotal: sousTotal,
-    remise: remise,
-    port: port,
-    apayer: arrondir(sousTotal - montantRemise + port)
-  };
-}
 
 function lireCookies(req) {
   var c = {};
@@ -505,7 +471,7 @@ function traiter(req, res) {
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
       var h = haut('Mentions legales');
-      h = h + '<FONT SIZE=2>MEGASHOP 2000 - SARL au capital de 7 622 euros - RCS Lille B 123 456 789.<BR>Directeur de la publication : Jean-Michel D.<BR>Hebergeur : le PC du salon.<BR>Les prix sont indiques TTC (TVA a ' + TVA + ' %). Les photos ne sont pas contractuelles.<BR>Conformement a la loi Informatique et Libertes, vous disposez d\'un droit d\'acces a vos donnees (declaration CNIL en cours).</FONT>\n';
+      h = h + '<FONT SIZE=2>MEGASHOP 2000 - SARL au capital de 7 622 euros - RCS Lille B 123 456 789.<BR>Directeur de la publication : Jean-Michel D.<BR>Hebergeur : le PC du salon.<BR>Les prix sont indiques TTC (TVA a ' + prix.TVA + ' %). Les photos ne sont pas contractuelles.<BR>Conformement a la loi Informatique et Libertes, vous disposez d\'un droit d\'acces a vos donnees (declaration CNIL en cours).</FONT>\n';
       h = h + bas();
       envoyer(res, h);
 
