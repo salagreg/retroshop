@@ -32,7 +32,7 @@ test('B10 · une fiche produit inconnue répond 404', async (t) => {
   const reponse = await serveur.get('/?page=produit&id=999');
 
   assert.equal(reponse.statut, 404);
-  assert.match(reponse.corps, /Produit inconnu/);
+  assert.match(reponse.corps, /Produit introuvable/);
 });
 
 test("un chemin contenant « .. » est refusé (403)", async (t) => {

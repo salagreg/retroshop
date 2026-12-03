@@ -15,7 +15,7 @@ test('B6 · une visite de page compte 1, quels que soient les fichiers qu’elle
   await serveur.get('/img/banniere.jpg');
   await serveur.get('/son/fond.mid');
 
-  assert.match(accueil.corps, new RegExp(`visiteur n&deg;<BR><B>${depart + 1}</B>`));
+  assert.match(accueil.corps, new RegExp(`visiteur n°<b>${depart + 1}</b>`));
   assert.equal(Number(serveur.lireDonnee('compteur.txt')), depart + 1);
 });
 
@@ -28,7 +28,7 @@ test('B6 · chaque page vue compte 1', async (t) => {
   await serveur.get('/?page=produit&id=1');
   const panier = await serveur.get('/?page=panier');
 
-  assert.match(panier.corps, new RegExp(`visiteur n&deg;<BR><B>${depart + 3}</B>`));
+  assert.match(panier.corps, new RegExp(`visiteur n°<b>${depart + 3}</b>`));
   assert.equal(Number(serveur.lireDonnee('compteur.txt')), depart + 3);
 });
 

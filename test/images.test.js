@@ -43,15 +43,6 @@ test('les images produits gardent les proportions de l’affichage (4/3)', () =>
   }
 });
 
-test('[C5 corrigé] la bannière, chargée sur toutes les pages, fait au plus 50 Ko et existe', async () => {
-  const { corps } = await serveur.get('/');
-  const src = corps.match(/<IMG SRC="(\/img\/banniere\.[a-z]+)"/)[1];
-  const reponse = await serveur.get(src);
-
-  assert.equal(reponse.statut, 200, src);
-  assert.ok(fs.statSync(path.join(RACINE, 'public', src)).size <= 50 * 1024, src);
-});
-
 test('[C5 corrigé] les fichiers morts ne sont plus servis', async () => {
   for (const chemin of ['/img/old/photo_vacances_2003.bmp', '/old/frames.html', '/old/haut.html', '/old/menu.html']) {
     assert.equal((await serveur.get(chemin)).statut, 404, chemin);

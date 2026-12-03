@@ -19,14 +19,14 @@ const PAGES = [
   ['/?page=admin', 'Administration', /Mot de passe/],
 ];
 
-test('chaque page répond 200 en ISO-8859-1 avec son titre et son contenu', async (t) => {
+test('chaque page répond 200 en UTF-8 avec son titre et son contenu', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   for (const [chemin, titre, contenu] of PAGES) {
     const reponse = await serveur.get(chemin);
     assert.equal(reponse.statut, 200, chemin);
-    assert.equal(reponse.entetes.get('content-type'), 'text/html; charset=iso-8859-1', chemin);
+    assert.equal(reponse.entetes.get('content-type'), 'text/html; charset=utf-8', chemin);
     assert.ok(reponse.corps.includes(`<TITLE>MEGASHOP 2000 - ${titre} -`), chemin);
     assert.match(reponse.corps, contenu, chemin);
   }
@@ -40,7 +40,7 @@ test('le catalogue filtre par catégorie', async (t) => {
   const produits = serveur.lireDonnee('produits.json');
 
   for (const p of produits) {
-    const affiche = reponse.corps.includes(`>${p.nom}</A>`);
+    const affiche = reponse.corps.includes(`>${p.nom.replace(/"/g, '&quot;')}</a></h3>`);   // carte produit (T-26)
     assert.equal(affiche, p.cat === 'reseau', p.nom);
   }
 });
@@ -51,7 +51,8 @@ test('B4 · le tri par prix est numérique croissant', async (t) => {
 
   const reponse = await serveur.get('/?page=catalogue&tri=prix');
   const produits = serveur.lireDonnee('produits.json');
-  const ordreAffiche = [...reponse.corps.matchAll(/page=produit&id=(\d+)">[^<]/g)].map((m) => Number(m[1]));
+  const contenu = reponse.corps.slice(reponse.corps.indexOf('<main'), reponse.corps.indexOf('</main>'));  // hors « promo du jour »
+  const ordreAffiche = [...contenu.matchAll(/page=produit&id=(\d+)">[^<]/g)].map((m) => Number(m[1]));
   const ordreNumerique = [...produits].sort((a, b) => Number(a.prix) - Number(b.prix)).map((p) => p.id);
   const prixAffiches = ordreAffiche.map((id) => Number(produits.find((p) => p.id === id).prix));
 

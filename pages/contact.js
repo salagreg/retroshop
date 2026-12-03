@@ -10,7 +10,7 @@ const { recevoirFormulaire } = require('../lib/formulaire');
 const donnees = require('../lib/donnees');
 
 function formulaireContact(email, message) {
-  return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25 VALUE="' + echapper(email) + '"><BR><TEXTAREA NAME=message COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
+  return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><LABEL FOR="contact-email">Votre email : </LABEL><INPUT TYPE=email NAME=email ID="contact-email" SIZE=25 AUTOCOMPLETE="email" VALUE="' + echapper(email) + '"><BR><LABEL FOR="contact-message">Votre message :</LABEL><BR><TEXTAREA NAME=message ID="contact-message" COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
 }
 
 function afficher(req, res, q) {

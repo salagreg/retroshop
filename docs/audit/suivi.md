@@ -25,13 +25,13 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B9 | Majeure | Accents du livre d'or corrompus | corrigé | T-21 | `test/livredor.test.js` | 6cd220d |
 | B10 | Majeure | 404 renvoyées en statut 200 | corrigé | T-22 | `test/erreurs.test.js` | 6765c54 |
 | B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | **corrigé** : seuil de 50 € (choix de 2004, commit 65e06f1), 50 € compris (« à partir de ») ; le bandeau lit la même valeur que le calcul (`lib/prix.js`) | T-12 | `calcul.test.js`, `panier.test.js` [B11 corrigé] | |
-| C1 | Mineure | `server.js` monolithique, duplications | en cours : gabarit, réponses, erreurs (404 plus en double), fichiers statiques, compteur, livre d'or et contact extraits ; reste les pages des tickets T-06 à T-12 et le doublon `TVA`/`tva` (B5) | T-24 | `test/serveur.test.js` + comparaison du HTML avec main | cf2475d |
+| C1 | Mineure | `server.js` monolithique, duplications | en cours : gabarit, réponses, erreurs, statiques, compteur, données, prix ; pages accueil, catalogue, produit, recherche, livre d'or, contact sorties dans `pages/` / reste : panier, commande, admin, mentions (après T-07, T-11, T-12) | T-24 | `test/serveur.test.js` + comparaison du HTML avec main | cf2475d |
 | C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |
 | C3 | Mineure | `url.parse()` déprécié, logs de debug | corrigé | T-24 | `test/serveur.test.js` | 3f03c6e |
 | C4 | Mineure | Accès disque synchrones à chaque requête | à traiter | | | |
 | C5 | Mineure | Images trop lourdes, fichiers morts publics | **corrigé** : photos produits 1000 × 750 → 400 × 300 (~550 Ko → ≤ 25 Ko), bannière PNG 1600 × 176 de 358 Ko → JPEG 780 × 88 de 27 Ko, `.bmp` de 1,4 Mo et `public/old/` supprimés (lien de l'accueil retiré). Catalogue 5 873 → 311 Ko, autres pages 387 → 64 Ko (`scripts/mesurer.js`) | T-25 | `images.test.js` | |
-| C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | à traiter | | | |
-| C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
+| C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | **corrigé** : HTML actuel (doctype, lang, viewport, UTF-8), mise en page responsive sans tableau fixe, plus de `<MARQUEE>`/`<BLINK>`/`<BGSOUND>` ni de scripts IE/Netscape ; requêtes : accueil 28 → 8, catalogue 34 → 13. Poids encore dominé par les photos (C5) | T-26 | `front.test.js` | 02f9f29 |
+| C7 | Mineure | Accessibilité 46/100 | **corrigé** : `lang` et doctype (T-26), menu en texte, `alt` sur toutes les images, `<label>` sur tous les champs, contrastes WCAG AA (4,5:1) ; vérifié automatiquement sur toutes les pages. Score Lighthouse à remesurer en T-28 | T-27 | `accessibilite.test.js` | 440b50a |
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
 | C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
-| C10 | Mineure | Sessions admin sans expiration ni limite (en mémoire jusqu'au redémarrage) — découvert en T-16, relecture de #33 | à traiter | | | |
+| C10 | Mineure | Sessions admin sans expiration ni limite (en mémoire jusqu'au redémarrage) — découvert en T-16, relecture de #33 | corrigé | T-30 | `test/admin.test.js` | 87e04d1 |
