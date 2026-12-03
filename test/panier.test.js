@@ -112,8 +112,8 @@ describe('suppression et affichage du panier', () => {
 
 // Depuis A2, les prix viennent du catalogue : les paniers ci-dessous utilisent de vrais produits.
 // Prix TTC : clé USB (1) 29,88 € · souris (2) 8,28 € · CD-R (5) 21,48 €.
-// Le cas « exactement 50 € » n'est atteignable avec aucun produit du catalogue : il sera
-// testé directement sur la fonction de calcul quand elle sera extraite (T-12).
+// Le cas « exactement 50 € » n'est atteignable avec aucun produit du catalogue : il est
+// testé directement sur calculerTotaux() dans test/calcul.test.js (T-12).
 describe('frais de port', () => {
   test('5,90 € de port en dessous du seuil', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0' });
@@ -128,10 +128,11 @@ describe('frais de port', () => {
     assert.equal(fraisDePort(reponse.corps), '0,00');
   });
 
-  test('[B11] le bandeau promet la livraison gratuite dès 40 €, mais 46,44 € de panier paient le port', async () => {
+  test('[B11 corrigé] le bandeau annonce le seuil réellement appliqué : 46,44 € paient le port', async () => {
     const reponse = await serveur.get('/?page=panier', { cookie: 'panier=1:1:0|2:2:0' });
 
-    assert.match(reponse.corps, /Livraison GRATUITE des 40 euros/);
+    assert.match(reponse.corps, /Livraison GRATUITE a partir de 50 euros/);
+    assert.doesNotMatch(reponse.corps, /40 euros/);
     assert.match(reponse.corps, /Sous-total : 46,44 &euro;/);
     assert.equal(fraisDePort(reponse.corps), '5,90');
   });
