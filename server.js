@@ -23,6 +23,7 @@ var haut = gabarit.haut;
 var bas = gabarit.bas;
 var erreurs = require('./lib/erreurs');
 var donnees = require('./lib/donnees');
+var config = require('./lib/config');   // T-23 : port et chemins des fichiers
 var livredor = require('./pages/livredor');
 var contact = require('./pages/contact');
 var accueil = require('./pages/accueil');
@@ -46,7 +47,7 @@ var PAGES = {
   contact_envoi: contact.enregistrer
 };
 
-var PORT = 8080;
+var PORT = config.PORT;   // T-23 · C2 : variable d'environnement PORT, 8080 par defaut
 // Frais de port, seuil et calcul des totaux : lib/prix.js (T-12)
 var calculerTotaux = prix.calculerTotaux;
 // A3 : codes promo autorises et leur remise en %. Le cookie ne garde que le code :
@@ -61,11 +62,11 @@ var lireProduits = donnees.lireProduits;   // T-24 : lecture deplacee dans lib/d
 var getProduit = donnees.getProduit;
 
 function ecrireProduits(p) {
-  donnees.ecrireJson('data/produits.json', p);   // A7 : ecriture atomique
+  donnees.ecrireJson(config.fichier('produits.json'), p);   // A7 : ecriture atomique
 }
 
 function lireCommandes() {
-  var contenu = fs.readFileSync('data/commandes.json', 'utf8');
+  var contenu = fs.readFileSync(config.fichier('commandes.json'), 'utf8');
   return JSON.parse(contenu);
 }
 
@@ -80,7 +81,7 @@ function prochainNumero(cmds) {
 }
 
 function ecrireCommandes(c) {
-  donnees.ecrireJson('data/commandes.json', c);  // A7 : ecriture atomique
+  donnees.ecrireJson(config.fichier('commandes.json'), c);  // A7 : ecriture atomique
 }
 
 // A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
