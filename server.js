@@ -188,7 +188,13 @@ var server = http.createServer(function (req, res) {
 function traiter(req, res) {
   // C3 : URL (standard WHATWG) remplace url.parse(), deprecie. Les parametres sont
   // toujours lus par querystring, pour garder exactement le meme comportement.
-  var u = new URL(req.url, 'http://localhost');
+  var u;
+  try {
+    u = new URL(req.url, 'http://localhost');
+  } catch (e) {                    // adresse mal formee (ex. //[) : url.parse l'acceptait
+    erreurs.introuvable(res);
+    return;
+  }
   var pathname = u.pathname;
   var q = querystring.parse(u.search.substring(1));
 

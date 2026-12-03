@@ -51,3 +51,32 @@ test('un nom de page qui existe sur tout objet JavaScript (constructor, toString
   }
   assert.equal(serveur.enVie(), true);
 });
+
+test('un fichier dont l’extension est un nom hérité (toString…) est servi en text/plain', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const fs = require('node:fs');
+  const path = require('node:path');
+  fs.writeFileSync(path.join(serveur.dossier, 'public', 'note.toString'), 'bonjour');
+
+  const reponse = await serveur.get('/note.toString');
+
+  assert.equal(reponse.statut, 200);
+  assert.equal(reponse.entetes.get('content-type'), 'text/plain');
+});
+
+test('une cible de requête mal formée répond 404 au lieu de 500', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const http = require('node:http');
+
+  // fetch normalise l'adresse : on passe par http.request pour envoyer « //[ » tel quel.
+  const statut = await new Promise((resoudre, rejeter) => {
+    const req = http.request(serveur.url + '/', { path: '//[' }, (res) => { res.resume(); resoudre(res.statusCode); });
+    req.on('error', rejeter);
+    req.end();
+  });
+
+  assert.equal(statut, 404);
+  assert.doesNotMatch(serveur.journal(), /Erreur sur/);
+});
