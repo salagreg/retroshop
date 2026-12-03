@@ -7,7 +7,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 
 | # | Gravité | Problème | Statut | Ticket | Test qui le prouve | Commit |
 |---|---|---|---|---|---|---|
-| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | à traiter | | | |
+| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | corrigé | T-13 | `test/erreurs.test.js`, `test/recherche.test.js` | 79e6a93 |
 | A2 | Critique | Prix stocké dans le cookie du panier | à traiter | | | |
 | A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter | | | |
 | A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | à traiter | | | |
