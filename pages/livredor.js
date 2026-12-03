@@ -11,7 +11,7 @@ function afficher(req, res) {
   const m = donnees.lireLivreDor();
   let h = haut('Livre d\'or');
   h = h + '<FONT SIZE=2>Laissez-nous un petit mot !</FONT><BR><BR>\n';
-  h = h + '<FORM ACTION="/?page=livredor_ajout" METHOD=POST><FONT SIZE=2>Nom : </FONT><INPUT TYPE=text NAME=nom SIZE=20><BR><TEXTAREA NAME=message COLS=40 ROWS=4></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM><BR>\n';
+  h = h + '<FORM ACTION="/?page=livredor_ajout" METHOD=POST><LABEL FOR="livredor-nom">Nom : </LABEL><INPUT TYPE=text NAME=nom ID="livredor-nom" SIZE=20 AUTOCOMPLETE="nickname"><BR><LABEL FOR="livredor-message">Votre message :</LABEL><BR><TEXTAREA NAME=message ID="livredor-message" COLS=40 ROWS=4></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM><BR>\n';
   for (let i = m.length - 1; i >= 0; i--) {
     h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD BGCOLOR=#000066><FONT SIZE=1>' + echapper(m[i].nom) + ' - ' + echapper(afficherDate(m[i].date)) + '</FONT></TD></TR><TR><TD><FONT SIZE=2>' + echapper(m[i].message) + '</FONT></TD></TR></TABLE><BR>\n';
   }
