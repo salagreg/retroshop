@@ -460,7 +460,7 @@ function traiter(req, res) {
         // A1 : le mot est cherche tel quel, ses caracteres speciaux ne sont plus interpretes
         var re = new RegExp(mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
         var p = lireProduits();
-        h = h + '<FONT SIZE=2>Resultats pour : <B>' + mot + '</B></FONT><BR><BR>\n';
+        h = h + '<FONT SIZE=2>Resultats pour : <B>' + echapper(mot) + '</B></FONT><BR><BR>\n';
         var nb = 0;
         for (var i = 0; i < p.length; i++) {
           if (re.test(p[i].nom)) {

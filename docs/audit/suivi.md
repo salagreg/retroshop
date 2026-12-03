@@ -11,7 +11,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | A2 | Critique | Prix stocké dans le cookie du panier | **corrigé** : prix toujours relu dans le catalogue, ligne d'un produit inconnu retirée | T-05 | `panier.test.js`, `commande.test.js` [A2 corrigé] | |
 | A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter (caractérisé) | T-06 | `panier.test.js` [A3] | |
 | A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | corrigé | T-14 | `test/livredor.test.js`, `test/admin.test.js` | ce9fd81 |
-| A5 | Critique | XSS réfléchie dans la recherche | à traiter | | | |
+| A5 | Critique | XSS réfléchie dans la recherche | corrigé | T-15 | `test/recherche.test.js` | b1e0e73 |
 | A6 | Critique | Admin : mot de passe en clair et en GET, actions par GET (CSRF) | non traité (mot de passe, décision d'équipe) / à traiter (reste) | | | |
 | A7 | Critique | Pertes de commandes : écriture non atomique | hypothèse en partie infirmée (T-03) : 10 commandes simultanées sont toutes enregistrées, le traitement étant synchrone. Reste à étudier : arrêt du processus pendant l'écriture, site hors ligne après un plantage (A1) | T-07 | `commande.test.js` [A7] | |
 | B1 | Majeure | Quantités concaténées (1 + 1 = 11) | à traiter (caractérisé) | T-08 | `panier.test.js` [B1] | |

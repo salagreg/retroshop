@@ -13,6 +13,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-05 | Claude Code, Opus 5.5, effort bas | A2 : ne plus faire confiance au prix stocké dans le cookie du panier | Accepté : correctif limité à `lirePanier()` ; les tests de frais de port utilisaient des prix inventés (bug A2) et ont été réécrits avec de vrais produits ; le cas « exactement 50 € » n'est plus atteignable, reporté à T-12 | 30 min | 64fff1e |
 | T-13 | Claude Code, Opus 5.5, effort bas | A1 : plus de plantage sur une URL piégée | _à compléter après relecture_ : recherche littérale, produit inconnu géré à l'ajout et dans le panier, filet d'erreurs (page 500) ; 1er test de recherche écrit par l'IA faux (« ( » trouve bien un produit), corrigé avant commit ; le test de l'outil (T-02) provoque son plantage autrement | ? → ? min | 79e6a93 |
 | T-14 | Claude Code, Opus 5.5, effort bas | A4 : échapper toute donnée utilisateur (livre d'or, admin) | _à compléter après relecture_ : fonction echapper() appliquée à l'affichage seulement (stockage inchangé) ; étendue au nom de la page de confirmation de commande, même faille | ? → ? min | ce9fd81 |
+| T-15 | Claude Code, Opus 5.5, effort bas | A5 : échapper le terme recherché | _à compléter après relecture_ : une ligne, réutilise echapper() de T-14 | ? → ? min | b1e0e73 |
 
 ## Choix des outils
 
