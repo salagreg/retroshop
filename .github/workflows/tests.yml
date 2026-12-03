@@ -1,0 +1,29 @@
+# Lance npm test sur chaque pull request et sur chaque push vers main.
+# Ajouté après la perte de quantite() lors d'une résolution de conflit (#46, corrigé par #50) :
+# la PR aurait été marquée en échec avant le merge.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  npm-test:
+    name: npm test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 = version minimale (package.json), 24 et 26 = versions utilisées par l'équipe
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test

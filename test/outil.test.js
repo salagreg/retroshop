@@ -50,12 +50,14 @@ test("l'outil détecte un plantage du serveur et garde son journal", async (t) =
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  // Plantage connu de l'audit (A1), utilisé ici seulement pour vérifier l'outil.
-  await assert.rejects(serveur.get('/?page=recherche&mot=('));
+  // Plantage provoqué exprès pour vérifier l'outil (l'URL de l'audit A1 ne plante plus depuis T-13) :
+  // un livre d'or illisible fait échouer l'enregistrement d'un message, qui se termine hors du filet d'erreurs.
+  require('node:fs').writeFileSync(require('node:path').join(serveur.dossier, 'data', 'livredor.json'), '{ cassé');
+  await assert.rejects(serveur.post('/?page=livredor_ajout', { nom: 'Test', message: 'plantage' }));
 
   assert.equal(await serveur.attendreArret(), true);
   assert.equal(serveur.enVie(), false);
-  assert.match(serveur.journal(), /Invalid regular expression/);
+  assert.match(serveur.journal(), /SyntaxError/);
 });
 
 test('les cookies envoyés et reçus sont exploitables', async (t) => {
