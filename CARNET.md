@@ -20,6 +20,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-19 | Claude Code, Opus 5.5, effort bas | B6 : +1 par page vue | _à compléter après relecture_ : définition retenue : page HTML affichée en GET (hors redirections) ; rouge vérifié (2 échecs) | ? → ? min | 95c870d |
 | T-20 | Claude Code, Opus 5.5, effort bas | B8 : formulaire de contact fonctionnel | _à compléter après relecture_ : choix « enregistrer » plutôt que « retirer » (garde le contact, e-mail déjà non fonctionnel d'après le code d'origine) ; messages lus dans l'admin ; rouge vérifié (5 échecs) | ? → ? min | 93bc658 |
 | T-21 | Claude Code, Opus 5.5, effort bas | B9 : accents du livre d'or | _à compléter après relecture_ : hypothèse prouvée par un test en T-04 avant correction ; décodage ISO-8859-1 étendu aux 4 formulaires POST (même cause) ; rouge vérifié | ? → ? min | 6cd220d |
+| T-22 | Claude Code, Opus 5.5, effort bas | B10 : statut 404 pour pages et fichiers inconnus | _à compléter après relecture_ : statut optionnel ajouté à envoyer() ; produit inconnu aussi en 404 ; 1er essai de modification via un script Python de l'IA abandonné (échappement), fait à la main ; rouge vérifié (3 échecs) | ? → ? min | 6765c54 |
 
 ## Choix des outils
 

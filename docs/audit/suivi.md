@@ -23,7 +23,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | B7 | Majeure | Numéros de commande réutilisés après suppression | à traiter (**hypothèse confirmée** en T-03 : ids 2, 3, 3) | T-11 | `commande.test.js` [B7] | |
 | B8 | Majeure | Formulaire de contact vers un script inexistant | corrigé | T-20 | `test/contact.test.js` | 93bc658 |
 | B9 | Majeure | Accents du livre d'or corrompus | corrigé | T-21 | `test/livredor.test.js` | 6cd220d |
-| B10 | Majeure | 404 renvoyées en statut 200 | à traiter | | | |
+| B10 | Majeure | 404 renvoyées en statut 200 | corrigé | T-22 | `test/erreurs.test.js` | 6765c54 |
 | B11 | Majeure | Livraison gratuite annoncée à 40 €, appliquée au-dessus de 50 € | à traiter (caractérisé) | T-12 | `panier.test.js` [B11] | |
 | C1 | Mineure | `server.js` monolithique, duplications | à traiter | | | |
 | C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |

@@ -172,12 +172,12 @@ function panierEnCookie(panier) {
   return 'panier=' + escape(s) + '; path=/';
 }
 
-function envoyer(res, html, entetes) {
+function envoyer(res, html, entetes, statut) {
   var e = { 'Content-Type': 'text/html; charset=iso-8859-1' };
   if (entetes) {
     for (var k in entetes) { e[k] = entetes[k]; }
   }
-  res.writeHead(200, e);
+  res.writeHead(statut || 200, e);
   res.end(Buffer.from(html, 'latin1'));
 }
 
@@ -367,7 +367,7 @@ function traiter(req, res) {
         h = h + '</TD></TR></TABLE>\n';
       }
       h = h + bas();
-      envoyer(res, h);
+      envoyer(res, h, null, p == null ? 404 : 200);   // B10 : produit inconnu
 
     // ================== AJOUT AU PANIER ======================
     } else if (page == 'ajout') {
@@ -377,7 +377,7 @@ function traiter(req, res) {
         var h = haut('Mon panier');
         h = h + '<FONT COLOR=#FF0000>Produit inconnu, il n\'a pas ete ajoute au panier.</FONT><BR><BR><A HREF="/?page=catalogue">Retour au catalogue</A>\n';
         h = h + bas();
-        envoyer(res, h);
+        envoyer(res, h, null, 404);   // B10 : produit inconnu
         return;
       }
       var trouve = 0;
@@ -683,13 +683,13 @@ function traiter(req, res) {
       var h = haut('Erreur');
       h = h + '<FONT SIZE=3 COLOR=#FF0000><B>Erreur 404 - Page introuvable</B></FONT><BR><BR><A HREF="/?page=accueil">Retour a l\'accueil</A>\n';
       h = h + bas();
-      envoyer(res, h);
+      envoyer(res, h, null, 404);   // B10 : page inconnue
     }
   } else {
     var h = haut('Erreur');
     h = h + '<FONT SIZE=3 COLOR=#FF0000><B>Erreur 404 - Page introuvable</B></FONT><BR><BR><A HREF="/?page=accueil">Retour a l\'accueil</A>\n';
     h = h + bas();
-    envoyer(res, h);
+    envoyer(res, h, null, 404);     // B10 : fichier inconnu
   }
 }
 
