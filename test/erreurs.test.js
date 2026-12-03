@@ -43,22 +43,40 @@ test('un fichier statique est servi avec son type', async (t) => {
   assert.equal(reponse.entetes.get('content-type'), 'text/css');
 });
 
-test('A1 · ajouter un produit inconnu au panier fait planter le serveur', async (t) => {
+test('A1 · ajouter un produit inconnu affiche un message, le panier ne change pas', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  await assert.rejects(serveur.get('/?page=ajout&id=999&qte=1'));
+  const reponse = await serveur.get('/?page=ajout&id=999&qte=1', { cookie: 'panier=1:1:29.78' });
 
-  assert.equal(await serveur.attendreArret(), true);
-  assert.match(serveur.journal(), /reading 'prix'/);
+  assert.equal(reponse.statut, 200);
+  assert.match(reponse.corps, /Produit inconnu/);
+  assert.deepEqual(reponse.cookies, []);
+  assert.equal(serveur.enVie(), true);
 });
 
-test('A1 · un panier contenant un produit inconnu fait planter le serveur', async (t) => {
+test('A1 · une ligne de panier avec un produit inconnu est ignorée', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  await assert.rejects(serveur.get('/?page=panier', { cookie: 'panier=999:1:10' }));
+  const reponse = await serveur.get('/?page=panier', { cookie: 'panier=999:1:10|1:1:20' });
 
-  assert.equal(await serveur.attendreArret(), true);
-  assert.match(serveur.journal(), /reading 'nom'/);
+  assert.equal(reponse.statut, 200);
+  assert.match(reponse.corps, /Sous-total : 20 &euro;/);
+  assert.equal(serveur.enVie(), true);
+});
+
+test('A1 · toute autre erreur dans une page renvoie une page 500 et le site reste en ligne', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  require('node:fs').writeFileSync(require('node:path').join(serveur.dossier, 'data', 'produits.json'), '{ cassé');
+
+  const reponse = await serveur.get('/?page=catalogue');
+  const ensuite = await serveur.get('/?page=contact');
+
+  assert.equal(reponse.statut, 500);
+  assert.match(reponse.corps, /Une erreur est survenue/);
+  assert.doesNotMatch(reponse.corps, /SyntaxError/, 'pas de détail technique pour le client');
+  assert.match(serveur.journal(), /SyntaxError/, 'le détail est dans les logs');
+  assert.equal(ensuite.statut, 200);
 });

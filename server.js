@@ -180,7 +180,24 @@ function bas() {
 // ----------------------------------------------------------
 //  LE SERVEUR
 // ----------------------------------------------------------
+// A1 : une erreur dans une page ne doit plus arreter tout le site.
+// Le client recoit une page d'erreur, le detail technique reste dans les logs.
 var server = http.createServer(function (req, res) {
+  try {
+    traiter(req, res);
+  } catch (e) {
+    console.error('Erreur sur ' + req.method + ' ' + req.url + ' :', e);
+    if (!res.headersSent) {
+      var h = haut('Erreur');
+      h = h + '<FONT SIZE=3 COLOR=#FF0000><B>Une erreur est survenue.</B></FONT><BR><BR>Merci de reessayer plus tard. <A HREF="/?page=accueil">Retour a l\'accueil</A>\n';
+      h = h + bas();
+      res.writeHead(500, { 'Content-Type': 'text/html; charset=iso-8859-1' });
+      res.end(Buffer.from(h, 'latin1'));
+    }
+  }
+});
+
+function traiter(req, res) {
   var u = url.parse(req.url, true);
   var pathname = u.pathname;
   var q = u.query;
@@ -283,6 +300,13 @@ var server = http.createServer(function (req, res) {
     } else if (page == 'ajout') {
       var panier = lirePanier(req);
       var p = getProduit(q.id);
+      if (p == null) {
+        var h = haut('Mon panier');
+        h = h + '<FONT COLOR=#FF0000>Produit inconnu, il n\'a pas ete ajoute au panier.</FONT><BR><BR><A HREF="/?page=catalogue">Retour au catalogue</A>\n';
+        h = h + bas();
+        envoyer(res, h);
+        return;
+      }
       var trouve = 0;
       for (var i = 0; i < panier.length; i++) {
         if (panier[i].id == q.id) {
@@ -319,6 +343,7 @@ var server = http.createServer(function (req, res) {
         h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=2><B>Produit</B></FONT></TD><TD><FONT SIZE=2><B>Prix</B></FONT></TD><TD><FONT SIZE=2><B>Qte</B></FONT></TD><TD><FONT SIZE=2><B>Total</B></FONT></TD><TD>&nbsp;</TD></TR>\n';
         for (var i = 0; i < panier.length; i++) {
           var p = getProduit(panier[i].id);   // on relit le fichier a chaque ligne
+          if (p == null) { continue; }        // A1 : produit inconnu (supprime du catalogue ?) : ligne ignoree
           var sous = panier[i].prix * panier[i].qte;
           total = total + sous;
           h = h + '<TR><TD><FONT SIZE=2>' + p.nom + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].prix + '</FONT></TD><TD><FONT SIZE=2>' + panier[i].qte + '</FONT></TD><TD><FONT SIZE=2>' + sous + '</FONT></TD><TD><A HREF="/?page=suppr&id=' + panier[i].id + '" onClick="return confirm(\'Etes vous sur ??\')"><FONT SIZE=1>supprimer</FONT></A></TD></TR>\n';
@@ -418,7 +443,8 @@ var server = http.createServer(function (req, res) {
       h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=recherche><INPUT TYPE=text NAME=mot SIZE=25> <INPUT TYPE=submit VALUE="Chercher"></FORM><BR>\n';
       var mot = q.mot;
       if (mot) {
-        var re = new RegExp(mot);
+        // A1 : le mot est cherche tel quel, ses caracteres speciaux ne sont plus interpretes
+        var re = new RegExp(mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
         var p = lireProduits();
         h = h + '<FONT SIZE=2>Resultats pour : <B>' + mot + '</B></FONT><BR><BR>\n';
         var nb = 0;
@@ -523,7 +549,7 @@ var server = http.createServer(function (req, res) {
     h = h + bas();
     envoyer(res, h);
   }
-});
+}
 
 server.listen(PORT);
 console.log('MEGASHOP 2000 demarre sur le port ' + PORT);
