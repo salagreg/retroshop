@@ -29,7 +29,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | C2 | Mineure | Configuration en dur, chemins relatifs au dossier courant | à traiter | | | |
 | C3 | Mineure | `url.parse()` déprécié, logs de debug | corrigé | T-24 | `test/serveur.test.js` | 3f03c6e |
 | C4 | Mineure | Accès disque synchrones à chaque requête | à traiter | | | |
-| C5 | Mineure | Images trop lourdes, fichiers morts publics | à traiter | | | |
+| C5 | Mineure | Images trop lourdes, fichiers morts publics | **corrigé** : photos produits 1000 × 750 → 400 × 300 (~550 Ko → ≤ 25 Ko), bannière PNG 1600 × 176 de 358 Ko → JPEG 780 × 88 de 27 Ko, `.bmp` de 1,4 Mo et `public/old/` supprimés (lien de l'accueil retiré). Catalogue 5 873 → 311 Ko, autres pages 387 → 64 Ko (`scripts/mesurer.js`) | T-25 | `images.test.js` | |
 | C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | à traiter | | | |
 | C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
