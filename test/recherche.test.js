@@ -33,12 +33,15 @@ test('A5 · le terme recherché est réinjecté sans échappement (XSS réfléch
   assert.ok(reponse.corps.includes('<B><script>alert(1)</script></B>'));
 });
 
-test('A1 · un mot qui est une expression régulière invalide fait planter le serveur', async (t) => {
+test('A1 · un mot contenant des caractères spéciaux est cherché tel quel, sans planter', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  await assert.rejects(serveur.get('/?page=recherche&mot=('));
+  const parenthese = await serveur.get('/?page=recherche&mot=' + encodeURIComponent('(boite'));
+  const joker = await serveur.get('/?page=recherche&mot=' + encodeURIComponent('.*'));
 
-  assert.equal(await serveur.attendreArret(), true);
-  assert.match(serveur.journal(), /Invalid regular expression/);
+  assert.equal(parenthese.statut, 200);
+  assert.match(parenthese.corps, /Disquettes 3"1\/2 \(boite de 10\)/);
+  assert.match(joker.corps, /Aucun resultat/, '« .* » ne veut plus dire « tout »');
+  assert.equal(serveur.enVie(), true);
 });

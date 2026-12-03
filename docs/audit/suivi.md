@@ -7,7 +7,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 
 | # | Gravité | Problème | Statut | Ticket | Test qui le prouve | Commit |
 |---|---|---|---|---|---|---|
-| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | à traiter — le cas « panier avec un produit inconnu » est corrigé par T-05 ; restent la recherche et l'ajout d'un produit inconnu | T-13 | `panier.test.js` [A2 corrigé] (cas panier) | |
+| A1 | Critique | Une URL fait planter le serveur (regex, produit ou panier inconnu) | corrigé (URL piégées, erreurs des pages GET) / reste : traitements POST (`valider`, `livredor_ajout`, `contact_envoi`, admin) hors du filet d'erreurs, à traiter avec T-07 | T-13 | `test/erreurs.test.js`, `test/recherche.test.js` | 79e6a93 |
 | A2 | Critique | Prix stocké dans le cookie du panier | **corrigé** : prix toujours relu dans le catalogue, ligne d'un produit inconnu retirée | T-05 | `panier.test.js`, `commande.test.js` [A2 corrigé] | |
 | A3 | Critique | Remise en cookie, cumulable, total négatif possible | à traiter (caractérisé) | T-06 | `panier.test.js` [A3] | |
 | A4 | Critique | XSS stockée (livre d'or, nom des commandes dans l'admin) | à traiter | | | |
