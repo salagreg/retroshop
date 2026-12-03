@@ -63,12 +63,13 @@ Ne jamais sauter une étape : pas de correction sans test de caractérisation su
   - **La portée est obligatoire** : elle dit quelle partie du site est touchée.
   - Types : `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
   - Portées : `catalogue`, `panier`, `commande`, `livre-or`, `contact`, `recherche`, `admin`, `compteur`,
-    `serveur`, `data`, `config`, `front`, `css`, `test`, `outil`, `audit`, `carnet`, `ia`, `git`, `readme`.
+    `serveur`, `data`, `config`, `front`, `css`, `test`, `outil`, `audit`, `carnet`, `ia`, `git`, `readme`, `github`.
     Ajouter une portée ici avant de l'utiliser.
   - Exemples : `fix(livre-or): echappe le html des messages`, `test(panier): caracterise le calcul des frais de port`.
   - Pied : `Refs #12` / `Closes #12`.
   - Un commit = un sujet.
 - Chaque commit de correction contient **le test qui prouve la correction**.
+- Une GitHub Action (`.github/workflows/tests.yml`) lance `npm test` sur chaque PR (Node 22, 24 et 26) : **ne pas merger une PR dont la vérification est rouge**, y compris après une résolution de conflit.
 - Ne jamais committer : `.DS_Store`, `node_modules/`, `.env`, fichiers de mesure bruts volumineux.
 
 ## 7. Conventions de code
