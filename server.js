@@ -222,6 +222,12 @@ function formulaireCommande(f) {
   return h + '<TR><TD COLSPAN=2 ALIGN=center><INPUT TYPE=submit VALUE="Valider la commande"></TD></TR></TABLE></FORM>\n';
 }
 
+// B2 : stock saisi dans l'admin : entier >= 0, sinon null (refuse)
+function stockValide(texte) {
+  var t = String(texte == null ? '' : texte).trim();
+  return /^\d+$/.test(t) ? Number(t) : null;
+}
+
 function panierEnCookie(panier) {
   var s = '';
   for (var i = 0; i < panier.length; i++) {
@@ -461,9 +467,15 @@ function traiter(req, res) {
             ecrireCommandes(cmds);
           }
           if (f.action == 'stock') {
+            // B2 : un stock negatif, decimal ou en texte est refuse (stock inchange)
+            var nouveau = stockValide(f.val);
+            if (nouveau == null) {
+              rediriger(res, '/?page=admin&erreur=stock');
+              return;
+            }
             var produits = lireProduits();
             for (var i = 0; i < produits.length; i++) {
-              if (produits[i].id == f.id) { produits[i].stock = f.val; }
+              if (produits[i].id == f.id) { produits[i].stock = nouveau; }
             }
             ecrireProduits(produits);
           }
@@ -474,6 +486,9 @@ function traiter(req, res) {
         if (session == null) {
           h = h + formulaireAdmin();
         } else {
+          if (q.erreur == 'stock') {
+            h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Stock invalide : saisissez un nombre entier positif ou nul. Le stock n\'a pas ete modifie.</B></FONT><BR><BR>\n';
+          }
           var cmds = lireCommandes();
           var produits = lireProduits();
           var csrf = '<INPUT TYPE=hidden NAME=csrf VALUE=' + session.csrf + '>';
