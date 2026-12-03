@@ -105,7 +105,7 @@ function sessionAdmin(req) {
 }
 
 function formulaireAdmin() {
-  return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
+  return '<FORM ACTION="/?page=admin" METHOD=POST><LABEL FOR="admin-pass">Mot de passe : </LABEL><INPUT TYPE=password NAME=pass ID="admin-pass" SIZE=10 AUTOCOMPLETE="current-password"> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
 }
 
 // B5 : un seul calcul des totaux, pour la page panier ET pour la commande
@@ -325,7 +325,7 @@ function traiter(req, res) {
         var code = codePromo(req);
         var t = calculerTotaux(panier, remiseDuClient(req));
         h = h + '<FONT SIZE=2>Sous-total : ' + montant(t.sousTotal) + ' &euro;<BR>Remise : ' + t.remise + ' %' + (code != '' ? ' (code ' + code + ')' : '') + '<BR>Frais de port : ' + montant(t.port) + ' &euro;<BR></FONT><FONT COLOR=#00FF00 SIZE=3><B>TOTAL A PAYER : ' + montant(t.apayer) + ' &euro;</B></FONT><BR><BR>\n';
-        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><FONT SIZE=2>Code promo : </FONT><INPUT TYPE=text NAME=code SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
+        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=code><LABEL FOR="code-promo">Code promo : </LABEL><INPUT TYPE=text NAME=code ID="code-promo" SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM><BR>\n';
         h = h + '<A HREF="/?page=commande" CLASS="bouton">Passer la commande</A>\n';   // T-26 : bouton CSS (était un GIF)
       }
       h = h + bas();
@@ -347,11 +347,11 @@ function traiter(req, res) {
       var h = haut('Commander');
       h = h + '<FONT SIZE=2>Remplissez le formulaire ci-dessous pour valider votre commande.</FONT><BR><BR>\n';
       h = h + '<FORM ACTION="/?page=valider" METHOD=POST onSubmit="return verif(this)">\n';
-      h = h + '<TABLE CELLPADDING=3><TR><TD><FONT SIZE=2>Nom :</FONT></TD><TD><INPUT TYPE=text NAME=nom SIZE=30></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Email :</FONT></TD><TD><INPUT TYPE=text NAME=email SIZE=30></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Adresse :</FONT></TD><TD><INPUT TYPE=text NAME=adresse SIZE=30></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Code postal :</FONT></TD><TD><INPUT TYPE=text NAME=cp SIZE=6></TD></TR>\n';
-      h = h + '<TR><TD><FONT SIZE=2>Ville :</FONT></TD><TD><INPUT TYPE=text NAME=ville SIZE=20></TD></TR>\n';
+      h = h + '<TABLE CELLPADDING=3><TR><TD><LABEL FOR="commande-nom">Nom :</LABEL></TD><TD><INPUT TYPE=text NAME=nom ID="commande-nom" SIZE=30 AUTOCOMPLETE="name"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-email">Email :</LABEL></TD><TD><INPUT TYPE=text NAME=email ID="commande-email" SIZE=30 AUTOCOMPLETE="email"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-adresse">Adresse :</LABEL></TD><TD><INPUT TYPE=text NAME=adresse ID="commande-adresse" SIZE=30 AUTOCOMPLETE="street-address"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-cp">Code postal :</LABEL></TD><TD><INPUT TYPE=text NAME=cp ID="commande-cp" SIZE=6 AUTOCOMPLETE="postal-code"></TD></TR>\n';
+      h = h + '<TR><TD><LABEL FOR="commande-ville">Ville :</LABEL></TD><TD><INPUT TYPE=text NAME=ville ID="commande-ville" SIZE=20 AUTOCOMPLETE="address-level2"></TD></TR>\n';
       h = h + '<TR><TD COLSPAN=2 ALIGN=center><INPUT TYPE=submit VALUE="Valider la commande"></TD></TR></TABLE></FORM>\n';
       h = h + bas();
       envoyer(res, h);
@@ -486,7 +486,7 @@ function traiter(req, res) {
           h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
           h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
           for (var i = 0; i < produits.length; i++) {
-            h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
+            h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3 ARIA-LABEL="Nouveau stock de ' + echapper(produits[i].nom) + '"><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
           }
           h = h + '</TABLE><BR>\n';
           var contacts = donnees.lireContacts();

@@ -12,7 +12,7 @@
   --blanc: #ffffff;
   --encre: #0f172a;
   --gris: #475569;
-  --gris-clair: #94a3b8;
+  --gris-clair: #5f6b7f;
   --ligne: #e2e8f0;
   --marque: #1534b8;          /* bleu roi, héritier du #000080 d'origine */
   --marque-fonce: #0b1d73;
@@ -20,8 +20,8 @@
   --jaune: #ffd60a;           /* le jaune d'origine, en bouton */
   --jaune-fonce: #f5c400;
   --promo: #e11d48;
-  --vert: #0f9f4f;
-  --orange: #d97706;
+  --vert: #047857;
+  --orange: #b45309;
   --rayon: 14px;
   --ombre: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.06);
   --ombre-forte: 0 2px 4px rgb(15 23 42 / 0.06), 0 14px 32px rgb(15 23 42 / 0.12);
