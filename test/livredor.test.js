@@ -4,10 +4,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { demarrerServeur } = require('./aide/serveur');
 
-/** Date telle que le serveur la calcule aujourd'hui (bug B3 : mois - 1, année - 1900). */
-function dateDuServeur() {
+/** Date du jour au format jj/mm/aaaa (B3 corrigé en T-17). */
+function aujourdhui() {
   const d = new Date();
-  return d.getDate() + '/' + d.getMonth() + '/' + (d.getFullYear() - 1900);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
 }
 
 test("un message posté est enregistré puis affiché, le plus récent en premier", async (t) => {
@@ -26,13 +26,13 @@ test("un message posté est enregistré puis affiché, le plus récent en premie
   assert.ok(page.corps.indexOf('Alice') < page.corps.indexOf('Gaston59'), 'le nouveau message est affiché avant les anciens');
 });
 
-test('B3 · la date du message est fausse (mois - 1, année sur 3 chiffres)', async (t) => {
+test('B3 · la date du message est au format jj/mm/aaaa', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   await serveur.post('/?page=livredor_ajout', { nom: 'Alice', message: 'Bonjour' });
 
-  assert.equal(serveur.lireDonnee('livredor.json').at(-1).date, dateDuServeur());
+  assert.equal(serveur.lireDonnee('livredor.json').at(-1).date, aujourdhui());
 });
 
 test("A4 · le nom et le message du livre d'or sont échappés à l'affichage", async (t) => {
