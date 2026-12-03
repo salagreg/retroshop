@@ -7,6 +7,7 @@ var http = require('http');
 var fs = require('fs');
 var url = require('url');
 var querystring = require('querystring');
+var crypto = require('crypto');
 
 var PORT = 8080;
 var TVA = 19.6;            // taux de TVA
@@ -52,6 +53,46 @@ function lireLivreDor() {
   return JSON.parse(contenu);
 }
 
+// A6 : sessions d'administration, en memoire (perdues au redemarrage du serveur)
+// jeton de session (cookie) -> jeton anti-CSRF (champ cache des formulaires)
+var sessions_admin = Object.create(null);
+
+function sessionAdmin(req) {
+  var c = lireCookies(req);
+  if (c.admin && sessions_admin[c.admin]) {
+    return { jeton: c.admin, csrf: sessions_admin[c.admin] };
+  }
+  return null;
+}
+
+function formulaireAdmin() {
+  return '<FORM ACTION="/?page=admin" METHOD=POST><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=password NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
+}
+
+function lireContacts() {
+  if (!fs.existsSync('data/contacts.json')) { return []; }
+  return JSON.parse(fs.readFileSync('data/contacts.json', 'utf8'));
+}
+
+function formulaireContact(email, message) {
+  return '<FORM ACTION="/?page=contact_envoi" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25 VALUE="' + echapper(email) + '"><BR><TEXTAREA NAME=message COLS=40 ROWS=5>' + echapper(message) + '</TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
+}
+
+// B9 : les pages sont en ISO-8859-1, donc les navigateurs envoient les formulaires
+// en ISO-8859-1 (e = %E9). querystring decode en UTF-8 par defaut, ce qui corrompait
+// les accents : on decode chaque %XX comme un caractere ISO-8859-1.
+// ATTENTION (T-26) : juste tant que les pages sont en ISO-8859-1. Si le site passe en
+// UTF-8, changer DANS LE MEME COMMIT le charset de envoyer() et ce decodage (repasser
+// a querystring.parse par defaut), sinon les accents redeviendront illisibles (e accent aigu affiche en 2 caracteres).
+// Le test B9 de test/livredor.test.js le detectera.
+function decoderLatin1(texte) {
+  return texte.replace(/%([0-9A-Fa-f]{2})/g, function (tout, hex) { return String.fromCharCode(parseInt(hex, 16)); });
+}
+
+function lireFormulaire(corps) {
+  return querystring.parse(corps, null, null, { decodeURIComponent: decoderLatin1 });
+}
+
 function getProduit(id) {
   var p = lireProduits();
   for (var i = 0; i < p.length; i++) {
@@ -60,6 +101,29 @@ function getProduit(id) {
     }
   }
   return null;
+}
+
+// A4, A5 : toute donnee venant d'un utilisateur passe par ici avant d'etre mise dans le HTML
+function echapper(texte) {
+  return String(texte == null ? '' : texte)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// B3 : date au format jj/mm/aaaa (getMonth() commence a 0, getYear() renvoie annee - 1900)
+function formaterDate(d) {
+  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+}
+
+// B3 : les dates deja enregistrees avec l'ancien bug (ex. 15/9/104 pour le 15/10/2004)
+// sont corrigees a l'affichage, les donnees ne sont pas modifiees
+function afficherDate(texte) {
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{3})$/.exec(String(texte));
+  if (m == null) { return texte; }
+  return formaterDate(new Date(Number(m[3]) + 1900, Number(m[2]), Number(m[1])));
 }
 
 function ttc(prix_ht) {
@@ -129,12 +193,12 @@ function panierEnCookie(panier) {
   return 'panier=' + escape(s) + '; path=/';
 }
 
-function envoyer(res, html, entetes) {
+function envoyer(res, html, entetes, statut) {
   var e = { 'Content-Type': 'text/html; charset=iso-8859-1' };
   if (entetes) {
     for (var k in entetes) { e[k] = entetes[k]; }
   }
-  res.writeHead(200, e);
+  res.writeHead(statut || 200, e);
   res.end(Buffer.from(html, 'latin1'));
 }
 
@@ -206,13 +270,28 @@ function bas() {
 // ----------------------------------------------------------
 //  LE SERVEUR
 // ----------------------------------------------------------
+// A1 : une erreur dans une page ne doit plus arreter tout le site.
+// Le client recoit une page d'erreur, le detail technique reste dans les logs.
 var server = http.createServer(function (req, res) {
+  try {
+    traiter(req, res);
+  } catch (e) {
+    console.error('Erreur sur ' + req.method + ' ' + req.url + ' :', e);
+    if (!res.headersSent) {
+      var h = haut('Erreur');
+      h = h + '<FONT SIZE=3 COLOR=#FF0000><B>Une erreur est survenue.</B></FONT><BR><BR>Merci de reessayer plus tard. <A HREF="/?page=accueil">Retour a l\'accueil</A>\n';
+      h = h + bas();
+      res.writeHead(500, { 'Content-Type': 'text/html; charset=iso-8859-1' });
+      res.end(Buffer.from(h, 'latin1'));
+    }
+  }
+});
+
+function traiter(req, res) {
   var u = url.parse(req.url, true);
   var pathname = u.pathname;
   var q = u.query;
 
-  nb_visites++;
-  fs.writeFileSync('data/compteur.txt', '' + nb_visites);
   console.log(new Date() + ' ' + req.method + ' ' + req.url);
   // console.log('DEBUG cookies = ' + req.headers.cookie);
 
@@ -242,6 +321,13 @@ var server = http.createServer(function (req, res) {
 
   var page = q.page || 'accueil';
 
+  // B6 : +1 par page vue, pas pour les fichiers (css, images...), les envois de
+  // formulaires ni les liens qui ne font que rediriger
+  if ((pathname == '/' || pathname == '/index.html') && req.method == 'GET' && page != 'ajout' && page != 'suppr' && page != 'code') {
+    nb_visites++;
+    fs.writeFileSync('data/compteur.txt', '' + nb_visites);
+  }
+
   // ======================= ACCUEIL =========================
   if (pathname == '/' || pathname == '/index.html') {
     if (page == 'accueil') {
@@ -264,10 +350,9 @@ var server = http.createServer(function (req, res) {
     } else if (page == 'catalogue') {
       var p = lireProduits();
       if (q.tri == 'prix') {
+        // B4 : les prix sont stockes en chaines, on les compare comme des nombres
         p.sort(function (a, b) {
-          if (a.prix > b.prix) { return 1; }
-          if (a.prix < b.prix) { return -1; }
-          return 0;
+          return Number(a.prix) - Number(b.prix);
         });
       }
       var h = haut('Catalogue');
@@ -303,12 +388,19 @@ var server = http.createServer(function (req, res) {
         h = h + '</TD></TR></TABLE>\n';
       }
       h = h + bas();
-      envoyer(res, h);
+      envoyer(res, h, null, p == null ? 404 : 200);   // B10 : produit inconnu
 
     // ================== AJOUT AU PANIER ======================
     } else if (page == 'ajout') {
       var panier = lirePanier(req);
       var p = getProduit(q.id);
+      if (p == null) {
+        var h = haut('Mon panier');
+        h = h + '<FONT COLOR=#FF0000>Produit inconnu, il n\'a pas ete ajoute au panier.</FONT><BR><BR><A HREF="/?page=catalogue">Retour au catalogue</A>\n';
+        h = h + bas();
+        envoyer(res, h, null, 404);   // B10 : produit inconnu
+        return;
+      }
       var trouve = 0;
       for (var i = 0; i < panier.length; i++) {
         if (panier[i].id == q.id) {
@@ -395,7 +487,7 @@ var server = http.createServer(function (req, res) {
       var corps = '';
       req.on('data', function (d) { corps = corps + d; });
       req.on('end', function () {
-        var f = querystring.parse(corps);
+        var f = lireFormulaire(corps);
         var panier = lirePanier(req);
         var c = lireCookies(req);
         var cmds = lireCommandes();
@@ -417,7 +509,7 @@ var server = http.createServer(function (req, res) {
         var d = new Date();
         var cmd = {
           id: cmds.length + 1,
-          date: d.getDate() + '/' + d.getMonth() + '/' + d.getYear(),
+          date: formaterDate(d),
           nom: f.nom,
           email: f.email,
           adresse: f.adresse,
@@ -431,7 +523,7 @@ var server = http.createServer(function (req, res) {
         ecrireCommandes(cmds);
         // TODO envoyer un mail de confirmation (marche pas sur le serveur de l'ecole)
         var h = haut('Commande enregistree');
-        h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + f.nom + ' !</B></FONT><BR><BR>\n';
+        h = h + '<FONT SIZE=3 COLOR=#00FF00><B>Merci ' + echapper(f.nom) + ' !</B></FONT><BR><BR>\n';
         h = h + '<FONT SIZE=2>Votre commande n&deg;' + cmd.id + ' du ' + cmd.date + ' a bien ete enregistree.<BR>Montant : <B>' + apayer + ' &euro;</B><BR>Envoyez votre cheque a : MEGASHOP 2000, 12 rue des Lilas, 59000 LILLE.</FONT><BR>\n';
         h = h + bas();
         envoyer(res, h, { 'Set-Cookie': ['panier=; path=/', 'code=; path=/; Max-Age=0'] });
@@ -443,9 +535,10 @@ var server = http.createServer(function (req, res) {
       h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=recherche><INPUT TYPE=text NAME=mot SIZE=25> <INPUT TYPE=submit VALUE="Chercher"></FORM><BR>\n';
       var mot = q.mot;
       if (mot) {
-        var re = new RegExp(mot);
+        // A1 : le mot est cherche tel quel, ses caracteres speciaux ne sont plus interpretes
+        var re = new RegExp(mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
         var p = lireProduits();
-        h = h + '<FONT SIZE=2>Resultats pour : <B>' + mot + '</B></FONT><BR><BR>\n';
+        h = h + '<FONT SIZE=2>Resultats pour : <B>' + echapper(mot) + '</B></FONT><BR><BR>\n';
         var nb = 0;
         for (var i = 0; i < p.length; i++) {
           if (re.test(p[i].nom)) {
@@ -467,7 +560,7 @@ var server = http.createServer(function (req, res) {
       h = h + '<FONT SIZE=2>Laissez-nous un petit mot !</FONT><BR><BR>\n';
       h = h + '<FORM ACTION="/?page=livredor_ajout" METHOD=POST><FONT SIZE=2>Nom : </FONT><INPUT TYPE=text NAME=nom SIZE=20><BR><TEXTAREA NAME=message COLS=40 ROWS=4></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM><BR>\n';
       for (var i = m.length - 1; i >= 0; i--) {
-        h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD BGCOLOR=#000066><FONT SIZE=1>' + m[i].nom + ' - ' + m[i].date + '</FONT></TD></TR><TR><TD><FONT SIZE=2>' + m[i].message + '</FONT></TD></TR></TABLE><BR>\n';
+        h = h + '<TABLE WIDTH=100% BORDER=1 BORDERCOLOR=#FFFF00 CELLSPACING=0 CELLPADDING=4><TR><TD BGCOLOR=#000066><FONT SIZE=1>' + echapper(m[i].nom) + ' - ' + echapper(afficherDate(m[i].date)) + '</FONT></TD></TR><TR><TD><FONT SIZE=2>' + echapper(m[i].message) + '</FONT></TD></TR></TABLE><BR>\n';
       }
       h = h + bas();
       envoyer(res, h);
@@ -476,10 +569,10 @@ var server = http.createServer(function (req, res) {
       var corps = '';
       req.on('data', function (d) { corps = corps + d; });
       req.on('end', function () {
-        var f = querystring.parse(corps);
+        var f = lireFormulaire(corps);
         var m = lireLivreDor();
         var d = new Date();
-        m.push({ nom: f.nom, message: f.message, date: d.getDate() + '/' + d.getMonth() + '/' + d.getYear() });
+        m.push({ nom: f.nom, message: f.message, date: formaterDate(d) });
         fs.writeFileSync('data/livredor.json', JSON.stringify(m));
         rediriger(res, '/?page=livredor');
       });
@@ -488,9 +581,36 @@ var server = http.createServer(function (req, res) {
     } else if (page == 'contact') {
       var h = haut('Contact');
       h = h + '<FONT SIZE=2>MEGASHOP 2000<BR>12 rue des Lilas<BR>59000 LILLE<BR>Tel : 03 20 00 00 00 (de 9h a 12h)<BR>Email : <A HREF="mailto:jm@megashop2000.fr">jm@megashop2000.fr</A></FONT><BR><BR>\n';
-      h = h + '<FORM ACTION="/cgi-bin/formmail.pl" METHOD=POST><FONT SIZE=2>Votre email : </FONT><INPUT TYPE=text NAME=email SIZE=25><BR><TEXTAREA NAME=message COLS=40 ROWS=5></TEXTAREA><BR><INPUT TYPE=submit VALUE="Envoyer"></FORM>\n';
+      if (q.envoye == '1') {
+        h = h + '<FONT SIZE=2 COLOR=#00FF00><B>Merci, votre message a bien ete enregistre. Nous vous repondrons par email.</B></FONT><BR><BR>\n';
+      }
+      h = h + formulaireContact();
       h = h + bas();
       envoyer(res, h);
+
+    // B8 : le formulaire postait vers /cgi-bin/formmail.pl, qui n'existe pas.
+    // Le message est maintenant enregistre dans data/contacts.json et lu dans l'admin
+    // (pas d'envoi d'e-mail : il ne marchait pas sur le serveur, cf. TODO de la commande).
+    } else if (page == 'contact_envoi') {
+      var corps = '';
+      req.on('data', function (d) { corps = corps + d; });
+      req.on('end', function () {
+        var f = lireFormulaire(corps);
+        var email = String(f.email || '').trim();
+        var message = String(f.message || '').trim();
+        if (email.indexOf('@') == -1 || message == '') {
+          var h = haut('Contact');
+          h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Merci d\'indiquer votre email et votre message.</B></FONT><BR><BR>\n';
+          h = h + formulaireContact(email, message);
+          h = h + bas();
+          envoyer(res, h);
+          return;
+        }
+        var messages = lireContacts();
+        messages.push({ email: email, message: message, date: formaterDate(new Date()) });
+        fs.writeFileSync('data/contacts.json', JSON.stringify(messages));
+        rediriger(res, '/?page=contact&envoye=1');
+      });
 
     // ================== MENTIONS LEGALES =====================
     } else if (page == 'mentions') {
@@ -500,55 +620,98 @@ var server = http.createServer(function (req, res) {
       envoyer(res, h);
 
     // ======================= ADMIN ===========================
+    // A6 : le mot de passe est envoye en POST (plus dans l'URL), la connexion
+    // ouvre une session (cookie HttpOnly, SameSite=Strict) et chaque action
+    // se fait en POST avec le jeton anti-CSRF de la session.
     } else if (page == 'admin') {
-      var h = haut('Administration');
-      if (q.pass != ADMIN_PASS) {
-        h = h + '<FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=admin><FONT SIZE=2>Mot de passe : </FONT><INPUT TYPE=text NAME=pass SIZE=10> <INPUT TYPE=submit VALUE="OK"></FORM>\n';
+      var session = sessionAdmin(req);
+      if (req.method == 'POST') {
+        var corps = '';
+        req.on('data', function (d) { corps = corps + d; });
+        req.on('end', function () {
+          var f = lireFormulaire(corps);
+          if (f.pass != null) {
+            if (f.pass == ADMIN_PASS) {
+              var jeton = crypto.randomBytes(32).toString('hex');
+              sessions_admin[jeton] = crypto.randomBytes(32).toString('hex');
+              rediriger(res, '/?page=admin', 'admin=' + jeton + '; path=/; HttpOnly; SameSite=Strict');
+            } else {
+              envoyer(res, haut('Administration') + '<FONT SIZE=2 COLOR=#FF0000>Mot de passe incorrect.</FONT><BR><BR>\n' + formulaireAdmin() + bas());
+            }
+            return;
+          }
+          if (session == null || f.csrf != session.csrf) {
+            res.writeHead(403, { 'Content-Type': 'text/plain' });
+            res.end('Interdit');
+            return;
+          }
+          if (f.action == 'deconnexion') {
+            delete sessions_admin[session.jeton];
+            rediriger(res, '/?page=admin', 'admin=; path=/; HttpOnly; SameSite=Strict; Max-Age=0');
+            return;
+          }
+          if (f.action == 'supprimer') {
+            var cmds = lireCommandes();
+            for (var i = 0; i < cmds.length; i++) {
+              if (cmds[i].id == f.id) { cmds.splice(i, 1); }
+            }
+            ecrireCommandes(cmds);
+          }
+          if (f.action == 'stock') {
+            var produits = lireProduits();
+            for (var i = 0; i < produits.length; i++) {
+              if (produits[i].id == f.id) { produits[i].stock = f.val; }
+            }
+            ecrireProduits(produits);
+          }
+          rediriger(res, '/?page=admin');
+        });
       } else {
-        var cmds = lireCommandes();
-        var produits = lireProduits();
-        if (q.action == 'supprimer') {
+        var h = haut('Administration');
+        if (session == null) {
+          h = h + formulaireAdmin();
+        } else {
+          var cmds = lireCommandes();
+          var produits = lireProduits();
+          var csrf = '<INPUT TYPE=hidden NAME=csrf VALUE=' + session.csrf + '>';
+          h = h + '<FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=deconnexion><INPUT TYPE=submit VALUE="Deconnexion"></FORM><BR>\n';
+          h = h + '<FONT SIZE=3><B>Commandes</B></FONT><BR>\n';
+          h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=1>N&deg;</FONT></TD><TD><FONT SIZE=1>Date</FONT></TD><TD><FONT SIZE=1>Client</FONT></TD><TD><FONT SIZE=1>Total</FONT></TD><TD><FONT SIZE=1>Statut</FONT></TD><TD>&nbsp;</TD></TR>\n';
           for (var i = 0; i < cmds.length; i++) {
-            if (cmds[i].id == q.id) { cmds.splice(i, 1); }
+            h = h + '<TR><TD><FONT SIZE=1>' + cmds[i].id + '</FONT></TD><TD><FONT SIZE=1>' + echapper(afficherDate(cmds[i].date)) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].nom) + ' (' + echapper(cmds[i].email) + ')</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].total) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(cmds[i].statut) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST onSubmit="return confirm(\'Supprimer ??\')">' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=supprimer><INPUT TYPE=hidden NAME=id VALUE=' + cmds[i].id + '><INPUT TYPE=submit VALUE="X"></FORM></TD></TR>\n';
           }
-          ecrireCommandes(cmds);
-        }
-        if (q.action == 'stock') {
+          h = h + '</TABLE><BR>\n';
+          h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
+          h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
           for (var i = 0; i < produits.length; i++) {
-            if (produits[i].id == q.id) { produits[i].stock = q.val; }
+            h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + echapper(produits[i].stock) + '</FONT></TD><TD><FORM ACTION="/?page=admin" METHOD=POST>' + csrf + '<INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
           }
-          ecrireProduits(produits);
+          h = h + '</TABLE><BR>\n';
+          var contacts = lireContacts();
+          h = h + '<FONT SIZE=3><B>Messages de contact</B></FONT><BR>\n';
+          h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
+          for (var i = contacts.length - 1; i >= 0; i--) {
+            h = h + '<TR><TD><FONT SIZE=1>' + echapper(contacts[i].date) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(contacts[i].email) + '</FONT></TD><TD><FONT SIZE=1>' + echapper(contacts[i].message) + '</FONT></TD></TR>\n';
+          }
+          h = h + '</TABLE>\n';
         }
-        h = h + '<FONT SIZE=3><B>Commandes</B></FONT><BR>\n';
-        h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3><TR BGCOLOR=#000066><TD><FONT SIZE=1>N&deg;</FONT></TD><TD><FONT SIZE=1>Date</FONT></TD><TD><FONT SIZE=1>Client</FONT></TD><TD><FONT SIZE=1>Total</FONT></TD><TD><FONT SIZE=1>Statut</FONT></TD><TD>&nbsp;</TD></TR>\n';
-        for (var i = 0; i < cmds.length; i++) {
-          h = h + '<TR><TD><FONT SIZE=1>' + cmds[i].id + '</FONT></TD><TD><FONT SIZE=1>' + cmds[i].date + '</FONT></TD><TD><FONT SIZE=1>' + cmds[i].nom + ' (' + cmds[i].email + ')</FONT></TD><TD><FONT SIZE=1>' + cmds[i].total + '</FONT></TD><TD><FONT SIZE=1>' + cmds[i].statut + '</FONT></TD><TD><A HREF="/?page=admin&pass=' + q.pass + '&action=supprimer&id=' + cmds[i].id + '" onClick="return confirm(\'Supprimer ??\')"><FONT SIZE=1>X</FONT></A></TD></TR>\n';
-        }
-        h = h + '</TABLE><BR>\n';
-        h = h + '<FONT SIZE=3><B>Stock</B></FONT><BR>\n';
-        h = h + '<TABLE WIDTH=100% BORDER=1 CELLSPACING=0 CELLPADDING=3>\n';
-        for (var i = 0; i < produits.length; i++) {
-          h = h + '<TR><TD><FONT SIZE=1>' + produits[i].nom + '</FONT></TD><TD><FONT SIZE=1>' + produits[i].stock + '</FONT></TD><TD><FORM ACTION="/" METHOD=GET><INPUT TYPE=hidden NAME=page VALUE=admin><INPUT TYPE=hidden NAME=pass VALUE=' + q.pass + '><INPUT TYPE=hidden NAME=action VALUE=stock><INPUT TYPE=hidden NAME=id VALUE=' + produits[i].id + '><INPUT TYPE=text NAME=val SIZE=3><INPUT TYPE=submit VALUE="ok"></FORM></TD></TR>\n';
-        }
-        h = h + '</TABLE>\n';
+        h = h + bas();
+        envoyer(res, h);
       }
-      h = h + bas();
-      envoyer(res, h);
-
     // ======================== 404 ============================
     } else {
       var h = haut('Erreur');
       h = h + '<FONT SIZE=3 COLOR=#FF0000><B>Erreur 404 - Page introuvable</B></FONT><BR><BR><A HREF="/?page=accueil">Retour a l\'accueil</A>\n';
       h = h + bas();
-      envoyer(res, h);
+      envoyer(res, h, null, 404);   // B10 : page inconnue
     }
   } else {
     var h = haut('Erreur');
     h = h + '<FONT SIZE=3 COLOR=#FF0000><B>Erreur 404 - Page introuvable</B></FONT><BR><BR><A HREF="/?page=accueil">Retour a l\'accueil</A>\n';
     h = h + bas();
-    envoyer(res, h);
+    envoyer(res, h, null, 404);     // B10 : fichier inconnu
   }
-});
+}
 
 server.listen(PORT);
 console.log('MEGASHOP 2000 demarre sur le port ' + PORT);
