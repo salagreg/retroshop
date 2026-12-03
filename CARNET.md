@@ -8,6 +8,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-00 | Claude Code, Opus 5.5, effort bas | Lire l'énoncé, créer le dépôt, rédiger AGENTS.md / CLAUDE.md / CARNET.md | _à compléter après relecture_ | 30 → ? min | _à compléter_ |
 | T-01 | Claude Code, Opus 5.5, effort bas | Mesurer l'état initial et lister les anomalies | Corrigé : mesures faussées par un serveur déjà lancé sur le port 8080 (garde-fou ajouté au script) ; affirmation fausse sur `style2.css` (« jamais chargé ») corrigée après vérification | 45 → 60 min | 0a85641, 987f8cb |
 | T-02 | Claude Code, Opus 5.5, effort bas | Outil de test commun : lancer le site sur une copie temporaire et un port libre, sans modifier `server.js` | Accepté : 5 tests verts, données du dépôt intactes, `server.js` non modifié | 30 → 40 min | 147cfc9 |
+| T-04 | Claude Code, Opus 5.5, effort bas | Tests de caractérisation des pages, recherche, livre d'or, admin, 404, compteur et contact (comportement actuel, bugs compris) | _à compléter après relecture_ : 26 tests ajoutés, tous verts sur le code d'origine, chacun marqué de l'identifiant de l'audit ; l'hypothèse B9 est confirmée par un test | ? → ? min | 483e6f2…49e54f5 |
 
 ## Choix des outils
 
