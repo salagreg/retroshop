@@ -60,7 +60,7 @@ test('A1 · ajouter un produit inconnu affiche un message, le panier ne change p
 
   const reponse = await serveur.get('/?page=ajout&id=999&qte=1', { cookie: 'panier=1:1:29.78' });
 
-  assert.equal(reponse.statut, 200);
+  assert.equal(reponse.statut, 404, 'B10 : produit inconnu');
   assert.match(reponse.corps, /Produit inconnu/);
   assert.deepEqual(reponse.cookies, []);
   assert.equal(serveur.enVie(), true);

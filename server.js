@@ -377,7 +377,7 @@ function traiter(req, res) {
         var h = haut('Mon panier');
         h = h + '<FONT COLOR=#FF0000>Produit inconnu, il n\'a pas ete ajoute au panier.</FONT><BR><BR><A HREF="/?page=catalogue">Retour au catalogue</A>\n';
         h = h + bas();
-        envoyer(res, h);
+        envoyer(res, h, null, 404);   // B10 : produit inconnu
         return;
       }
       var trouve = 0;
