@@ -16,6 +16,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | T-17 | Claude Code, Opus 5.5, effort bas | B3 : dates jj/mm/aaaa (commande, livre d'or, JS) | _à compléter après relecture_ : anciennes dates corrigées à l'affichage plutôt que de réécrire data/ ; rouge vérifié (4 échecs) en retirant la correction | ? → ? min | 59cc0ba |
 | T-18 | Claude Code, Opus 5.5, effort bas | B4 : tri numérique par prix | _à compléter après relecture_ : correction d'une ligne ; type des prix dans data/ laissé à T-23 ; rouge vérifié | ? → ? min | 5b5fed7 |
 | T-19 | Claude Code, Opus 5.5, effort bas | B6 : +1 par page vue | _à compléter après relecture_ : définition retenue : page HTML affichée en GET (hors redirections) ; rouge vérifié (2 échecs) | ? → ? min | 95c870d |
+| T-20 | Claude Code, Opus 5.5, effort bas | B8 : formulaire de contact fonctionnel | _à compléter après relecture_ : choix « enregistrer » plutôt que « retirer » (garde le contact, e-mail déjà non fonctionnel d'après le code d'origine) ; messages lus dans l'admin ; rouge vérifié (5 échecs) | ? → ? min | 93bc658 |
 
 ## Choix des outils
 
