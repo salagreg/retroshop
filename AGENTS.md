@@ -76,6 +76,10 @@ Ne jamais sauter une étape : pas de correction sans test de caractérisation su
 ## 8. Documentation à maintenir
 
 - `CARNET.md` — une ligne par ticket : outil/modèle/effort, demande, verdict (accepté / corrigé / rejeté) et raison, temps estimé → réel, commit.
-- `docs/audit/` — mesures avant/après et problèmes classés par gravité (critique, majeure, mineure).
+- `docs/audit/` — mesures avant/après et problèmes classés par gravité (critique, majeure, mineure) :
+  - `avant.md` est **figé** : ne jamais le modifier, c'est la référence de la comparaison finale ;
+  - `suivi.md` est mis à jour **à chaque ticket** (statut, ticket, test, commit) avec les identifiants de `avant.md` ;
+    tout nouveau problème découvert y est ajouté, rien n'est jamais supprimé ;
+  - `apres.md` est rédigé à l'étape 6 avec `node scripts/mesurer.js` et Lighthouse, dans les mêmes conditions.
 - `README.md` — installer, lancer, tester.
 - `docs/bilan.md` — bilan critique (1 à 2 pages), rédigé en fin de projet à partir du carnet.

@@ -6,6 +6,7 @@ Verdict : **accepté** (tel quel), **corrigé** (résultat modifié) ou **rejet�
 | Ticket | Outil, modèle, effort | Ce que j'ai demandé | Verdict et raison | Temps estimé → réel | Commit |
 |--------|-----------------------|---------------------|-------------------|---------------------|--------|
 | T-00 | Claude Code, Opus 5.5, effort bas | Lire l'énoncé, créer le dépôt, rédiger AGENTS.md / CLAUDE.md / CARNET.md | _à compléter après relecture_ | 30 → ? min | _à compléter_ |
+| T-01 | Claude Code, Opus 5.5, effort bas | Mesurer l'état initial et lister les anomalies | Corrigé : mesures faussées par un serveur déjà lancé sur le port 8080 (garde-fou ajouté au script) ; affirmation fausse sur `style2.css` (« jamais chargé ») corrigée après vérification | 45 → 60 min | 0a85641, 987f8cb |
 
 ## Choix des outils
 
