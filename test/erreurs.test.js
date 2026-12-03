@@ -4,24 +4,35 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { demarrerServeur } = require('./aide/serveur');
 
-test('B10 · une page inconnue affiche « Erreur 404 » mais avec le statut 200', async (t) => {
+test('B10 · une page inconnue affiche « Erreur 404 » avec le statut 404', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
   const reponse = await serveur.get('/?page=nimportequoi');
 
-  assert.equal(reponse.statut, 200);
+  assert.equal(reponse.statut, 404);
   assert.match(reponse.corps, /Erreur 404 - Page introuvable/);
 });
 
-test('B10 · un fichier absent (fond.mid, demandé par chaque page) répond 200', async (t) => {
+test('B10 · un fichier absent (fond.mid, demandé par chaque page) répond 404', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
 
-  const reponse = await serveur.get('/son/fond.mid');
+  for (const chemin of ['/son/fond.mid', '/img/inexistante.gif', '/cgi-bin/formmail.pl']) {
+    const reponse = await serveur.get(chemin);
+    assert.equal(reponse.statut, 404, chemin);
+    assert.match(reponse.corps, /Erreur 404 - Page introuvable/, chemin);
+  }
+});
 
-  assert.equal(reponse.statut, 200);
-  assert.match(reponse.corps, /Erreur 404 - Page introuvable/);
+test('B10 · une fiche produit inconnue répond 404', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  const reponse = await serveur.get('/?page=produit&id=999');
+
+  assert.equal(reponse.statut, 404);
+  assert.match(reponse.corps, /Produit inconnu/);
 });
 
 test("un chemin contenant « .. » est refusé (403)", async (t) => {

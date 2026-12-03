@@ -32,16 +32,6 @@ test('chaque page répond 200 en ISO-8859-1 avec son titre et son contenu', asyn
   }
 });
 
-test('une fiche produit inconnue affiche « Produit inconnu »', async (t) => {
-  const serveur = await demarrerServeur();
-  t.after(() => serveur.arreter());
-
-  const reponse = await serveur.get('/?page=produit&id=999');
-
-  assert.equal(reponse.statut, 200);
-  assert.match(reponse.corps, /Produit inconnu/);
-});
-
 test('le catalogue filtre par catégorie', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
