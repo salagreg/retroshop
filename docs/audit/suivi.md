@@ -31,7 +31,7 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | C4 | Mineure | Accès disque synchrones à chaque requête | à traiter | | | |
 | C5 | Mineure | Images trop lourdes, fichiers morts publics | à traiter | | | |
 | C6 | Mineure | Front non responsive, balises obsolètes, scripts IE/Netscape | **corrigé** : HTML actuel (doctype, lang, viewport, UTF-8), mise en page responsive sans tableau fixe, plus de `<MARQUEE>`/`<BLINK>`/`<BGSOUND>` ni de scripts IE/Netscape ; requêtes : accueil 28 → 8, catalogue 34 → 13. Poids encore dominé par les photos (C5) | T-26 | `front.test.js` | 02f9f29 |
-| C7 | Mineure | Accessibilité 46/100 | à traiter | | | |
+| C7 | Mineure | Accessibilité 46/100 | **corrigé** : `lang` et doctype (T-26), menu en texte, `alt` sur toutes les images, `<label>` sur tous les champs, contrastes WCAG AA (4,5:1) ; vérifié automatiquement sur toutes les pages. Score Lighthouse à remesurer en T-28 | T-27 | `accessibilite.test.js` | 440b50a |
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
 | C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
 | C10 | Mineure | Sessions admin sans expiration ni limite (en mémoire jusqu'au redémarrage) — découvert en T-16, relecture de #33 | corrigé | T-30 | `test/admin.test.js` | 87e04d1 |
