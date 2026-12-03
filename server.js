@@ -78,6 +78,10 @@ function formulaireContact(email, message) {
 // B9 : les pages sont en ISO-8859-1, donc les navigateurs envoient les formulaires
 // en ISO-8859-1 (e = %E9). querystring decode en UTF-8 par defaut, ce qui corrompait
 // les accents : on decode chaque %XX comme un caractere ISO-8859-1.
+// ATTENTION (T-26) : juste tant que les pages sont en ISO-8859-1. Si le site passe en
+// UTF-8, changer DANS LE MEME COMMIT le charset de envoyer() et ce decodage (repasser
+// a querystring.parse par defaut), sinon les accents redeviendront illisibles (e accent aigu affiche en 2 caracteres).
+// Le test B9 de test/livredor.test.js le detectera.
 function decoderLatin1(texte) {
   return texte.replace(/%([0-9A-Fa-f]{2})/g, function (tout, hex) { return String.fromCharCode(parseInt(hex, 16)); });
 }
