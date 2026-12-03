@@ -51,3 +51,16 @@ test('[C5 corrigé] la bannière, chargée sur toutes les pages, fait au plus 50
   assert.equal(reponse.statut, 200, src);
   assert.ok(fs.statSync(path.join(RACINE, 'public', src)).size <= 50 * 1024, src);
 });
+
+test('[C5 corrigé] les fichiers morts ne sont plus servis', async () => {
+  for (const chemin of ['/img/old/photo_vacances_2003.bmp', '/old/frames.html', '/old/haut.html', '/old/menu.html']) {
+    assert.equal((await serveur.get(chemin)).statut, 404, chemin);
+  }
+});
+
+test('[C5 corrigé] l’accueil ne propose plus l’ancienne version à frames', async () => {
+  const { corps } = await serveur.get('/');
+
+  assert.doesNotMatch(corps, /\/old\//);
+  assert.doesNotMatch(corps, /Version a frames/);
+});
