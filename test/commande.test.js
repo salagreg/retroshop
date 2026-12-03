@@ -111,7 +111,11 @@ test('[B7] après une suppression dans l’admin, le numéro de la commande suiv
   const idsAvant = serveur.lireDonnee('commandes.json').map((c) => c.id);
   assert.deepEqual(idsAvant, [1, 2, 3]);
 
-  await serveur.get('/?page=admin&pass=admin123&action=supprimer&id=1');
+  // Suppression par l'admin, en POST avec session et jeton anti-CSRF depuis T-16 (A6).
+  const connexion = await serveur.post('/?page=admin', { pass: 'admin123' });
+  const cookie = connexion.cookies[0].split(';')[0];
+  const csrf = (await serveur.get('/?page=admin', { cookie })).corps.match(/NAME=csrf VALUE=([0-9a-f]+)/)[1];
+  await serveur.post('/?page=admin', { csrf, action: 'supprimer', id: 1 }, { cookie });
   await serveur.post('/?page=valider', CLIENT, { cookie: 'panier=2:1:8.25' });
 
   assert.deepEqual(serveur.lireDonnee('commandes.json').map((c) => c.id), [2, 3, 3]);
