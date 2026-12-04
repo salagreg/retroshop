@@ -43,6 +43,19 @@ function verifierPage(html, chemin) {
     const etiquete = (champ.id && etiquettes.has(champ.id)) || champ['aria-label'];
     assert.ok(etiquete, `${chemin} : champ « ${champ.name} » sans étiquette`);
   }
+
+  // T-31 · C13 : les niveaux de titres se suivent sans en sauter (h1 puis h2, pas h1 puis h3).
+  const niveaux = [...html.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+  niveaux.forEach((n, i) => {
+    if (i > 0) assert.ok(n <= niveaux[i - 1] + 1, `${chemin} : h${niveaux[i - 1]} suivi de h${n}`);
+  });
+
+  // T-31 · C11 : chaque bouton a un nom. Le texte dans un <span> ne compte pas : le CSS
+  // peut le masquer (bouton de recherche sur mobile), et l'icône <svg> n'a pas de texte.
+  for (const m of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)) {
+    const texte = m[2].replace(/<svg[\s\S]*?<\/svg>|<span[\s\S]*?<\/span>|<[^>]+>/gi, '').trim();
+    assert.ok(/aria-label="[^"]+"/.test(m[1]) || texte, `${chemin} : bouton sans nom (${m[0].slice(0, 60)})`);
+  }
 }
 
 test('C7 · chaque page : langue, un seul h1, images avec alt, champs étiquetés, id uniques', async (t) => {
@@ -92,5 +105,28 @@ test('C7 · les couleurs de texte du thème sont assez contrastées (WCAG AA)', 
   for (const [texte, fond] of PAIRES) {
     const ratio = contraste(couleur(texte), couleur(fond));
     assert.ok(ratio >= 4.5, `--${texte} sur --${fond} : ${ratio.toFixed(2)} < 4,5`);
+  }
+});
+
+test('[C12 corrigé] chaque page déclare une icône, servie comme une image', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+
+  const { corps } = await serveur.get('/');
+  const icone = /<link rel="icon" href="([^"]+)"/.exec(corps);
+  assert.ok(icone, 'balise <link rel="icon">');
+
+  const reponse = await serveur.get(icone[1]);
+  assert.equal(reponse.statut, 200);
+  assert.match(reponse.entetes.get('content-type'), /^image\//);
+});
+
+// Liens placés dans une ligne de texte (bas de page, fil d'Ariane) : relevés par Lighthouse en T-28.
+test('[C13 corrigé] les liens dans le texte sont soulignés, pas seulement colorés', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'style.css'), 'utf8');
+  for (const selecteur of ['pied-bas', 'ariane']) {
+    const regles = [...css.matchAll(new RegExp(`\\.${selecteur} a\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join(';');
+    assert.match(regles, /text-decoration:\s*underline/, `.${selecteur} a`);
+    assert.doesNotMatch(regles, /text-decoration:\s*none/, `.${selecteur} a`);
   }
 });
