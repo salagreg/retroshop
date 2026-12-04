@@ -35,6 +35,6 @@ Statut : **à traiter** · **en cours** · **corrigé** · **non traité** (avec
 | C8 | Mineure | Pas de HTTPS ni d'en-têtes de sécurité | à traiter | | | |
 | C9 | Mineure | README obsolète, pas de script de test | à traiter | | | |
 | C10 | Mineure | Sessions admin sans expiration ni limite (en mémoire jusqu'au redémarrage) — découvert en T-16, relecture de #33 | corrigé | T-30 | `test/admin.test.js` | 87e04d1 |
-| C11 | Mineure | Bouton de recherche sans nom accessible sur mobile (le CSS masque son texte) — découvert en T-28 (Lighthouse) | non traité : découvert après la fin des correctifs, correctif simple (`aria-label`) | | | |
-| C12 | Mineure | `/favicon.ico` en 404, erreur dans la console du navigateur — découvert en T-28 (Lighthouse) | non traité : découvert après la fin des correctifs, seul point perdu en « bonnes pratiques » | | | |
-| C13 | Mineure | Lien « Administration » du pied repéré par la couleur seule ; titres du catalogue dans le désordre (h1 puis h3) — découvert en T-28 (Lighthouse) | non traité : découvert après la fin des correctifs | | | |
+| C11 | Mineure | Bouton de recherche sans nom accessible sur mobile (le CSS masque son texte) — découvert en T-28 (Lighthouse) | **corrigé** : `aria-label` sur les 2 boutons de recherche (en-tête et page Recherche) | T-31 | `accessibilite.test.js` [C11] | |
+| C12 | Mineure | `/favicon.ico` en 404, erreur dans la console du navigateur — découvert en T-28 (Lighthouse) | **corrigé** : icône `/favicon.svg` déclarée sur chaque page | T-31 | `accessibilite.test.js` [C12 corrigé] | |
+| C13 | Mineure | Lien « Administration » du pied repéré par la couleur seule ; titres du catalogue dans le désordre (h1 puis h3) — découvert en T-28 (Lighthouse) | **corrigé** : liens du pied et du fil d'Ariane soulignés ; titres des cartes en h2 sous le h1 (catalogue, recherche) | T-31 | `accessibilite.test.js` [C13 corrigé] | |
