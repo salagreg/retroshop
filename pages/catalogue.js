@@ -35,7 +35,7 @@ function afficher(req, res, q) {
     + '<div class="resultats-entete"><h1 class="titre-page">' + titre + ' <small>' + p.length + ' produit' + (p.length > 1 ? 's' : '') + '</small></h1>'
     + '<p class="tri">Trier : <a href="' + adresse(q.cat, null) + '"' + (q.tri != 'prix' ? ' aria-current="true"' : '') + '>Pertinence</a>'
     + '<a href="' + adresse(q.cat, 'prix') + '"' + (q.tri == 'prix' ? ' aria-current="true"' : '') + '>Prix croissant</a></p></div>\n'
-    + (p.length ? grille(p) : '<p class="vide">Aucun produit dans cette rubrique.</p>\n')
+    + (p.length ? grille(p, 2) : '<p class="vide">Aucun produit dans cette rubrique.</p>\n')
     + '</div>\n</div>\n';
   h = h + bas();
   envoyer(res, h);
