@@ -38,7 +38,7 @@ Ne jamais sauter une étape : pas de correction sans test de caractérisation su
 - Données : fichiers JSON dans `data/` (produits, commandes, livre d'or, compteur).
 - Tests : **`node:test` + `node:assert`** (natifs, zéro dépendance), dans `test/`, fichiers `*.test.js`.
 - Commandes :
-  - `npm start` — lance le site sur http://localhost:8080 (depuis la racine du dépôt).
+  - `npm start` — lance le site sur http://localhost:8080 (port réglable par la variable `PORT`).
   - `npm test` — lance `node --test`.
 - Les tests ne doivent **jamais modifier `data/` du dépôt** : ils démarrent le site avec `demarrerServeur()`
   (`test/aide/serveur.js`), qui le lance sur une copie temporaire et un port libre, puis `arreter()` en fin de test.
