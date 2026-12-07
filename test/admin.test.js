@@ -100,7 +100,7 @@ test('A6 · une action POST sans session ou sans le bon jeton est refusée (CSRF
   assert.deepEqual(serveur.lireDonnee('commandes.json'), avant);
 });
 
-test('A6 · le stock se modifie en POST (et accepte encore du texte, cf. B2)', async (t) => {
+test('A6 · le stock se modifie en POST, pas en GET', async (t) => {
   const serveur = await demarrerServeur();
   t.after(() => serveur.arreter());
   const { cookie, csrf } = await connecter(serveur);
@@ -109,8 +109,32 @@ test('A6 · le stock se modifie en POST (et accepte encore du texte, cf. B2)', a
   await serveur.get(`/?page=admin&pass=${PASS}&action=stock&id=1&val=99`, { cookie });
   assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, stockAvant, 'GET sans effet');
 
-  await serveur.post('/?page=admin', { csrf, action: 'stock', id: 1, val: 'abc' }, { cookie });
-  assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, 'abc');
+  await serveur.post('/?page=admin', { csrf, action: 'stock', id: 1, val: '99' }, { cookie });
+  assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, 99, 'enregistré en nombre');
+});
+
+test('[B2 corrigé] l’admin refuse un stock négatif, décimal ou en texte, et le signale', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const { cookie, csrf } = await connecter(serveur);
+  const stockAvant = serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock;
+
+  for (const val of ['abc', '-3', '2.5', '', ' ']) {
+    const reponse = await serveur.post('/?page=admin', { csrf, action: 'stock', id: 1, val }, { cookie });
+    assert.equal(reponse.entetes.get('location'), '/?page=admin&erreur=stock', `val=« ${val} »`);
+    assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, stockAvant, `val=« ${val} »`);
+  }
+  assert.match((await serveur.get('/?page=admin&erreur=stock', { cookie })).corps, /Stock invalide/);
+});
+
+test('l’admin accepte un stock à 0 (rupture)', async (t) => {
+  const serveur = await demarrerServeur();
+  t.after(() => serveur.arreter());
+  const { cookie, csrf } = await connecter(serveur);
+
+  await serveur.post('/?page=admin', { csrf, action: 'stock', id: 1, val: '0' }, { cookie });
+
+  assert.equal(serveur.lireDonnee('produits.json').find((p) => p.id === 1).stock, 0);
 });
 
 test('A6 · la déconnexion ferme la session', async (t) => {

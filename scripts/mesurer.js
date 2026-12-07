@@ -59,8 +59,17 @@ function ressources(html) {
 const mediane = (t) => { const s = [...t].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const ko = (o) => (o / 1024).toFixed(1);
 
+// T-28 : liste lue sur le disque. La liste fixe de T-01 citait style2.css, supprimé depuis,
+// et ignorait lib/ et pages/, créés par le découpage de server.js (T-24).
 function lignesDeCode() {
-  const fichiers = ['server.js', 'public/js/scripts.js', 'public/css/style.css', 'public/css/style2.css'];
+  const fichiers = ['server.js'];
+  for (const dossier of ['lib', 'pages', 'public/js', 'public/css', 'test']) {
+    const complet = path.join(RACINE, dossier);
+    if (!fs.existsSync(complet)) continue;
+    for (const nom of fs.readdirSync(complet).sort()) {
+      if (/\.(js|css)$/.test(nom)) fichiers.push(dossier + '/' + nom);
+    }
+  }
   return fichiers.map((f) => ({ f, lignes: fs.readFileSync(path.join(RACINE, f), 'utf8').split('\n').length }));
 }
 

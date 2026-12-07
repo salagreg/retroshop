@@ -204,6 +204,31 @@ function verifierCommande(f, panier, produits) {
   return erreurs;
 }
 
+// B2 : formulaire de commande, vide ou pre-rempli avec les valeurs deja saisies
+// (apres un refus). Toute valeur est echappee : elle vient du client (A4).
+var CHAMPS_COMMANDE = [
+  ['nom', 'Nom', 30, 'name'],
+  ['email', 'Email', 30, 'email'],
+  ['adresse', 'Adresse', 30, 'street-address'],
+  ['cp', 'Code postal', 6, 'postal-code'],
+  ['ville', 'Ville', 20, 'address-level2']
+];
+
+function formulaireCommande(f) {
+  var h = '<FORM ACTION="/?page=valider" METHOD=POST onSubmit="return verif(this)">\n<TABLE CELLPADDING=3>';
+  for (var i = 0; i < CHAMPS_COMMANDE.length; i++) {
+    var c = CHAMPS_COMMANDE[i];
+    h = h + '<TR><TD><LABEL FOR="commande-' + c[0] + '">' + c[1] + ' :</LABEL></TD><TD><INPUT TYPE=text NAME=' + c[0] + ' ID="commande-' + c[0] + '" SIZE=' + c[2] + ' AUTOCOMPLETE="' + c[3] + '" VALUE="' + echapper(f[c[0]]) + '"></TD></TR>\n';
+  }
+  return h + '<TR><TD COLSPAN=2 ALIGN=center><INPUT TYPE=submit VALUE="Valider la commande"></TD></TR></TABLE></FORM>\n';
+}
+
+// B2 : stock saisi dans l'admin : entier >= 0, sinon null (refuse)
+function stockValide(texte) {
+  var t = String(texte == null ? '' : texte).trim();
+  return /^\d+$/.test(t) ? Number(t) : null;
+}
+
 function panierEnCookie(panier) {
   var s = '';
   for (var i = 0; i < panier.length; i++) {
@@ -339,13 +364,7 @@ function traiter(req, res) {
     } else if (page == 'commande') {
       var h = haut('Commander');
       h = h + '<FONT SIZE=2>Remplissez le formulaire ci-dessous pour valider votre commande.</FONT><BR><BR>\n';
-      h = h + '<FORM ACTION="/?page=valider" METHOD=POST onSubmit="return verif(this)">\n';
-      h = h + '<TABLE CELLPADDING=3><TR><TD><LABEL FOR="commande-nom">Nom :</LABEL></TD><TD><INPUT TYPE=text NAME=nom ID="commande-nom" SIZE=30 AUTOCOMPLETE="name"></TD></TR>\n';
-      h = h + '<TR><TD><LABEL FOR="commande-email">Email :</LABEL></TD><TD><INPUT TYPE=text NAME=email ID="commande-email" SIZE=30 AUTOCOMPLETE="email"></TD></TR>\n';
-      h = h + '<TR><TD><LABEL FOR="commande-adresse">Adresse :</LABEL></TD><TD><INPUT TYPE=text NAME=adresse ID="commande-adresse" SIZE=30 AUTOCOMPLETE="street-address"></TD></TR>\n';
-      h = h + '<TR><TD><LABEL FOR="commande-cp">Code postal :</LABEL></TD><TD><INPUT TYPE=text NAME=cp ID="commande-cp" SIZE=6 AUTOCOMPLETE="postal-code"></TD></TR>\n';
-      h = h + '<TR><TD><LABEL FOR="commande-ville">Ville :</LABEL></TD><TD><INPUT TYPE=text NAME=ville ID="commande-ville" SIZE=20 AUTOCOMPLETE="address-level2"></TD></TR>\n';
-      h = h + '<TR><TD COLSPAN=2 ALIGN=center><INPUT TYPE=submit VALUE="Valider la commande"></TD></TR></TABLE></FORM>\n';
+      h = h + formulaireCommande({});
       h = h + bas();
       envoyer(res, h);
 
@@ -366,9 +385,9 @@ function traiter(req, res) {
           for (var e = 0; e < erreurs.length; e++) {
             h = h + '<LI><FONT SIZE=2>' + erreurs[e] + '</FONT></LI>\n';
           }
-          h = h + '</UL><A HREF="javascript:history.back()">Corriger le formulaire</A> - <A HREF="/?page=panier">Voir le panier</A>\n';
+          h = h + '</UL>\n' + formulaireCommande(f) + '<A HREF="/?page=panier">Voir le panier</A>\n';
           h = h + bas();
-          envoyer(res, h);
+          envoyer(res, h, null, 400);   // B2 : requete refusee
           return;
         }
 
@@ -449,9 +468,15 @@ function traiter(req, res) {
             ecrireCommandes(cmds);
           }
           if (f.action == 'stock') {
+            // B2 : un stock negatif, decimal ou en texte est refuse (stock inchange)
+            var nouveau = stockValide(f.val);
+            if (nouveau == null) {
+              rediriger(res, '/?page=admin&erreur=stock');
+              return;
+            }
             var produits = lireProduits();
             for (var i = 0; i < produits.length; i++) {
-              if (produits[i].id == f.id) { produits[i].stock = f.val; }
+              if (produits[i].id == f.id) { produits[i].stock = nouveau; }
             }
             ecrireProduits(produits);
           }
@@ -462,6 +487,9 @@ function traiter(req, res) {
         if (session == null) {
           h = h + formulaireAdmin();
         } else {
+          if (q.erreur == 'stock') {
+            h = h + '<FONT SIZE=2 COLOR=#FF0000><B>Stock invalide : saisissez un nombre entier positif ou nul. Le stock n\'a pas ete modifie.</B></FONT><BR><BR>\n';
+          }
           var cmds = lireCommandes();
           var produits = lireProduits();
           var csrf = '<INPUT TYPE=hidden NAME=csrf VALUE=' + session.csrf + '>';
