@@ -14,14 +14,14 @@ function afficher(req, res, q) {
   h = h + '<form class="recherche recherche-page" action="/" method="get" role="search"><input type="hidden" name="page" value="recherche">'
     + '<label class="evitement" for="mot">Rechercher un produit</label>'
     + '<input id="mot" type="search" name="mot" value="' + echapper(mot || '') + '" placeholder="Nom du produit">'
-    + '<button type="submit"><span>Chercher</span></button></form>\n';
+    + '<button type="submit" aria-label="Chercher"><span>Chercher</span></button></form>\n';
   if (mot) {
     // A1 : le mot est cherché tel quel, ses caractères spéciaux ne sont plus interprétés
     const re = new RegExp(mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const trouves = lireProduits().filter((p) => re.test(p.nom));
     h = h + '<p class="resultats-pour">Résultats pour « <b>' + echapper(mot) + '</b> » : ' + trouves.length + '</p>\n';
     h = h + (trouves.length
-      ? grille(trouves)
+      ? grille(trouves, 2)
       : '<p class="vide">Aucun résultat. Essayez un autre mot, ou <a href="/?page=catalogue">parcourez le catalogue</a>.</p>\n');
   }
   h = h + bas();

@@ -40,7 +40,7 @@ test('le catalogue filtre par catégorie', async (t) => {
   const produits = serveur.lireDonnee('produits.json');
 
   for (const p of produits) {
-    const affiche = reponse.corps.includes(`>${p.nom.replace(/"/g, '&quot;')}</a></h3>`);   // carte produit (T-26)
+    const affiche = reponse.corps.includes(`>${p.nom.replace(/"/g, '&quot;')}</a></h2>`);   // carte produit (T-26), titre h2 sous le h1 (T-31)
     assert.equal(affiche, p.cat === 'reseau', p.nom);
   }
 });
