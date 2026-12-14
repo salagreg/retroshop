@@ -47,3 +47,31 @@ _À compléter par chacun, honnêtement, avant l'oral._ Les parties les plus tec
 - `dimensionsJpeg()` dans `test/images.test.js` : lecture des dimensions dans l'en-tête binaire d'un JPEG ;
 - le cache des produits dans `lib/donnees.js` (`structuredClone`, mise à jour à l'écriture) ;
 - le CSS du nouveau front (T-26) et le calcul des contrastes du test d'accessibilité (T-27).
+
+### Grégory
+
+Ces quatre parties ont été écrites par l'IA. Je me les suis fait réexpliquer une par une avant l'oral, et je sais maintenant dire ce qu'elles font et pourquoi :
+- `port-libre.js` intercepte l'ouverture du port pour donner à chaque test son propre port libre, sans modifier `server.js` ;
+- `dimensionsJpeg()` parcourt le fichier bloc par bloc jusqu'à celui qui contient la largeur et la hauteur, ce qui évite une dépendance ;
+- le cache lit `produits.json` une seule fois, renvoie une copie à chaque lecture et se met à jour à chaque écriture ;
+- les couleurs du front sont des variables CSS, et le test calcule leur contraste avec la formule du W3C (seuil 4,5).
+
+Ce que je ne saurais pas expliquer en détail :
+- les constantes de la formule de luminance (`0.03928`, `12.92`, l'exposant `2.4`) : je sais qu'elles viennent de la norme, pas d'où elles sortent ;
+- le format JPEG au-delà de ce que lit la fonction : je ne connais pas les autres types de blocs ;
+- la mise en page détaillée du CSS de T-26, écrite par Kilian : je connais les choix (couleurs en variables, mise en page adaptée sous 1000 et 720 px), pas chaque règle.
+
+### Kilian
+
+Le CSS de T-26 et le test de contraste de T-27 viennent de mes tickets ; les trois autres parties, je les ai relues en PR puis fait réexpliquer avant l'oral. Je sais dire ce qu'elles font et pourquoi :
+- le CSS de T-26 met couleurs, rayons et ombres en variables dans `:root`, adapte la mise en page sous 1000 et 720 px et coupe les animations si l'utilisateur le demande (`prefers-reduced-motion`) ; le choix de la version, parmi les trois proposées par l'IA, est le nôtre ;
+- le test de contraste lit les couleurs dans `style.css`, calcule la luminance de chacune puis le rapport `(clair + 0,05) / (foncé + 0,05)`, qui doit atteindre 4,5 pour chaque paire texte/fond utilisée ;
+- `port-libre.js` est chargé avant `server.js` (`node -r`) : il demande le port 0, c'est-à-dire un port libre choisi par le système, et renvoie son numéro au test par le canal entre les deux processus (`process.send`) ;
+- `dimensionsJpeg()` saute de bloc en bloc grâce à la longueur écrite au début de chacun, jusqu'au bloc d'en-tête de l'image (marqueurs `C0` à `C3`), qui contient la hauteur puis la largeur ;
+- le cache garde `produits.json` en mémoire ; `structuredClone` renvoie une copie complète à chaque lecture, pour qu'une modification non enregistrée ne change pas le catalogue.
+
+Ce que je ne saurais pas expliquer en détail :
+- les coefficients de la luminance (`0.2126`, `0.7152`, `0.0722`) et la correction gamma : je sais que le vert pèse le plus pour l'œil, pas comment ces valeurs ont été établies ;
+- certaines règles décoratives du CSS proposées par l'IA, comme le dégradé conique `--holo` ou les ombres doubles : je sais ce qu'elles affichent, je ne les aurais pas écrites de tête ;
+- le fonctionnement interne du canal entre processus de Node, au-delà du message envoyé ;
+- les variantes rares du format JPEG que la fonction ne lit pas.
