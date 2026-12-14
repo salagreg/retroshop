@@ -47,3 +47,20 @@ _À compléter par chacun, honnêtement, avant l'oral._ Les parties les plus tec
 - `dimensionsJpeg()` dans `test/images.test.js` : lecture des dimensions dans l'en-tête binaire d'un JPEG ;
 - le cache des produits dans `lib/donnees.js` (`structuredClone`, mise à jour à l'écriture) ;
 - le CSS du nouveau front (T-26) et le calcul des contrastes du test d'accessibilité (T-27).
+
+### Grégory
+
+Ces quatre parties ont été écrites par l'IA. Je me les suis fait réexpliquer une par une avant l'oral, et je sais maintenant dire ce qu'elles font et pourquoi :
+- `port-libre.js` intercepte l'ouverture du port pour donner à chaque test son propre port libre, sans modifier `server.js` ;
+- `dimensionsJpeg()` parcourt le fichier bloc par bloc jusqu'à celui qui contient la largeur et la hauteur, ce qui évite une dépendance ;
+- le cache lit `produits.json` une seule fois, renvoie une copie à chaque lecture et se met à jour à chaque écriture ;
+- les couleurs du front sont des variables CSS, et le test calcule leur contraste avec la formule du W3C (seuil 4,5).
+
+Ce que je ne saurais pas expliquer en détail :
+- les constantes de la formule de luminance (`0.03928`, `12.92`, l'exposant `2.4`) : je sais qu'elles viennent de la norme, pas d'où elles sortent ;
+- le format JPEG au-delà de ce que lit la fonction : je ne connais pas les autres types de blocs ;
+- la mise en page détaillée du CSS de T-26, écrite par Kilian : je connais les choix (couleurs en variables, mise en page adaptée sous 1000 et 720 px), pas chaque règle.
+
+### Kilian
+
+_À compléter._
