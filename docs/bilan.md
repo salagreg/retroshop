@@ -63,4 +63,15 @@ Ce que je ne saurais pas expliquer en détail :
 
 ### Kilian
 
-_À compléter._
+Le CSS de T-26 et le test de contraste de T-27 viennent de mes tickets ; les trois autres parties, je les ai relues en PR puis fait réexpliquer avant l'oral. Je sais dire ce qu'elles font et pourquoi :
+- le CSS de T-26 met couleurs, rayons et ombres en variables dans `:root`, adapte la mise en page sous 1000 et 720 px et coupe les animations si l'utilisateur le demande (`prefers-reduced-motion`) ; le choix de la version, parmi les trois proposées par l'IA, est le nôtre ;
+- le test de contraste lit les couleurs dans `style.css`, calcule la luminance de chacune puis le rapport `(clair + 0,05) / (foncé + 0,05)`, qui doit atteindre 4,5 pour chaque paire texte/fond utilisée ;
+- `port-libre.js` est chargé avant `server.js` (`node -r`) : il demande le port 0, c'est-à-dire un port libre choisi par le système, et renvoie son numéro au test par le canal entre les deux processus (`process.send`) ;
+- `dimensionsJpeg()` saute de bloc en bloc grâce à la longueur écrite au début de chacun, jusqu'au bloc d'en-tête de l'image (marqueurs `C0` à `C3`), qui contient la hauteur puis la largeur ;
+- le cache garde `produits.json` en mémoire ; `structuredClone` renvoie une copie complète à chaque lecture, pour qu'une modification non enregistrée ne change pas le catalogue.
+
+Ce que je ne saurais pas expliquer en détail :
+- les coefficients de la luminance (`0.2126`, `0.7152`, `0.0722`) et la correction gamma : je sais que le vert pèse le plus pour l'œil, pas comment ces valeurs ont été établies ;
+- certaines règles décoratives du CSS proposées par l'IA, comme le dégradé conique `--holo` ou les ombres doubles : je sais ce qu'elles affichent, je ne les aurais pas écrites de tête ;
+- le fonctionnement interne du canal entre processus de Node, au-delà du message envoyé ;
+- les variantes rares du format JPEG que la fonction ne lit pas.
